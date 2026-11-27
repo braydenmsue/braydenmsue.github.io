@@ -3,14 +3,26 @@
 // ---------------------------------------------------------------------------
 export const NAME = "Brayden Sue";
 export const TITLE = "Lorem Ipsum";
+// One or two sentences shown in the hero at the top of the homepage.
 export const BIO =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
   "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
-export const SOCIAL_LINKS: { github?: string; linkedin?: string; email?: string } = {
+// The About section — one string per paragraph.
+export const ABOUT: string[] = [
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor " +
+    "incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud " +
+    "exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+  "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu " +
+    "fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.",
+];
+
+// Shown as icons in the nav and as links in the footer. Leave undefined to hide.
+export const SOCIAL_LINKS: { github?: string; linkedin?: string; instagram?: string; email?: string } = {
   github: "https://github.com/braydenmsue",
-  linkedin: undefined, // e.g. "https://linkedin.com/in/yourhandle"
-  email: undefined, // e.g. "you@example.com"
+  linkedin: "https://www.linkedin.com/in/braydensue",
+  instagram: "https://www.instagram.com/braydenmsue",
+  email: "braydenmsue@gmail.com",
 };
 
 // Free access key from https://web3forms.com (it's safe to publish — it only
@@ -43,5 +55,6 @@ export const EDUCATION: { degree: string; school: string; dates: string }[] = [
 
 export const SKILLS: string[] = ["Lorem", "Ipsum", "Dolor", "Sit", "Amet"];
 
-// Drop your resume at public/resume.pdf and a download button appears.
+// Drop your resume at public/resume.pdf and Resume buttons appear in the nav
+// and the Experience section.
 export const RESUME_FILE = "resume.pdf";

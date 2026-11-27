@@ -1,0 +1,46 @@
+---
+import SectionHeading from "./SectionHeading.astro";
+import { getTopAlbums } from "../lib/spotify";
+import { ABOUT } from "../site";
+
+const topAlbums = await getTopAlbums();
+---
+
+<section id="about" class="scroll-mt-16 max-w-5xl mx-auto px-4 sm:px-6 py-16">
+  <SectionHeading>About Me</SectionHeading>
+  <div class="grid gap-12 lg:grid-cols-5">
+    <div class="lg:col-span-3 space-y-4 leading-relaxed">
+      {ABOUT.map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+
+    <div class="lg:col-span-2">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-slate-100 mb-4">Currently Listening To</h3>
+      {
+        topAlbums.length > 0 ? (
+          <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-3">
+            {topAlbums.map((album) => (
+              <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" class="group block min-w-0">
+                {album.imageUrl ? (
+                  <img
+                    src={album.imageUrl}
+                    alt={album.name}
+                    loading="lazy"
+                    class="w-full aspect-square object-cover rounded-lg mb-2 shadow-sm group-hover:opacity-90 transition-opacity"
+                  />
+                ) : (
+                  <div class="w-full aspect-square bg-gray-200 dark:bg-slate-800 rounded-lg mb-2 flex items-center justify-center text-gray-400 dark:text-slate-600 text-xs">
+                    no art
+                  </div>
+                )}
+                <p class="text-xs font-medium text-gray-800 dark:text-slate-200 truncate">{album.name}</p>
+                <p class="text-xs text-gray-500 dark:text-slate-500 truncate">{album.artist}</p>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="text-sm text-gray-500 dark:text-slate-500">Spotify data unavailable.</p>
+        )
+      }
+    </div>
+  </div>
+</section>

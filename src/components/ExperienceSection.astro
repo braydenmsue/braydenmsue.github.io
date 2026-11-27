@@ -1,26 +1,26 @@
 ---
-import { existsSync } from "node:fs";
-import Base from "../layouts/Base.astro";
-import Button from "../components/Button.astro";
-import SectionHeading from "../components/SectionHeading.astro";
-import Tag from "../components/Tag.astro";
-import { EDUCATION, EXPERIENCE, NAME, RESUME_FILE, SKILLS } from "../site";
+import Button from "./Button.astro";
+import SectionHeading from "./SectionHeading.astro";
+import Tag from "./Tag.astro";
+import { RESUME_URL } from "../lib/resume";
+import { EDUCATION, EXPERIENCE, SKILLS } from "../site";
 
-// Builds run from the project root, so this resolves to public/<file>.
-const hasResume = existsSync(`public/${RESUME_FILE}`);
 const card = "bg-white dark:bg-slate-900 rounded-xl ring-1 ring-gray-200 dark:ring-slate-800 shadow-sm p-5";
 const h3 = "text-lg font-bold text-gray-900 dark:text-slate-100 mb-4";
 const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
 ---
 
-<Base title="Experience" description={`Resume and experience of ${NAME}`}>
-  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-    <SectionHeading>Resume &amp; Experience</SectionHeading>
+<section
+  id="experience"
+  class="scroll-mt-16 bg-gray-100 dark:bg-slate-900/50 border-y border-gray-200 dark:border-slate-800"
+>
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+    <SectionHeading>Experience</SectionHeading>
 
     {
       EXPERIENCE.length > 0 && (
         <>
-          <h3 class={h3}>Work Experience</h3>
+          <h3 class={h3}>Work</h3>
           <div class="space-y-4 mb-12">
             {EXPERIENCE.map((job) => (
               <div class={card}>
@@ -72,11 +72,11 @@ const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
     {isEmpty && <p class="text-center text-gray-500 dark:text-slate-500 mb-12">Details coming soon.</p>}
 
     {
-      hasResume && (
+      RESUME_URL && (
         <div class="text-center">
-          <Button href={`/${RESUME_FILE}`} variant="success" external>Download Full Resume ↓</Button>
+          <Button href={RESUME_URL} variant="success" external>Download Full Resume ↓</Button>
         </div>
       )
     }
-  </section>
-</Base>
+  </div>
+</section>
