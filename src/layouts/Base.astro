@@ -6,9 +6,11 @@ import { NAME, SOCIAL_LINKS } from "../site";
 interface Props {
   title?: string;
   description?: string;
+  /** The page opens with a full-screen hero; the nav stays hidden until it scrolls away. */
+  fullHero?: boolean;
 }
 
-const { title, description = `Personal site of ${NAME}` } = Astro.props;
+const { title, description = `Personal site of ${NAME}`, fullHero = false } = Astro.props;
 const pageTitle = title ? `${title} · ${NAME}` : NAME;
 
 // "/#..." links jump to sections on the homepage; the rest are separate pages.
@@ -30,6 +32,8 @@ const path = Astro.url.pathname;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
+    <!-- Browser UI colour (mobile address bar); kept in sync with the theme by the script below -->
+    <meta name="theme-color" content="#f4efe4" />
     <!-- Apply the saved or system theme before anything paints -->
     <script is:inline>
       (function () {
@@ -41,15 +45,16 @@ const path = Astro.url.pathname;
     </script>
   </head>
   <body
-    class="min-h-screen flex flex-col bg-gray-50 text-gray-700 antialiased dark:bg-slate-950 dark:text-slate-300"
+    class="min-h-screen flex flex-col bg-page text-body antialiased"
   >
     <nav
-      class="bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-gray-200 dark:border-slate-800 sticky top-0 z-10"
+      data-hero-nav={fullHero ? "" : undefined}
+      class="bg-page/80 backdrop-blur border-b border-line sticky top-0 z-20"
     >
       <div
         class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
       >
-        <a href="/" class="text-gray-900 dark:text-slate-100 font-semibold tracking-tight">{NAME}</a>
+        <a href="/" class="text-ink font-semibold tracking-tight">{NAME}</a>
         <!-- Page links: full-width second row on phones, inline on desktop -->
         <div class="order-last w-full flex items-center gap-x-4 text-sm sm:order-none sm:w-auto sm:ml-auto sm:gap-x-5">
           {
@@ -59,8 +64,8 @@ const path = Astro.url.pathname;
                 class:list={[
                   "transition-colors",
                   section && path.startsWith(section)
-                    ? "text-blue-600 dark:text-blue-400 font-medium"
-                    : "text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100",
+                    ? "text-accent font-medium"
+                    : "text-muted hover:text-ink",
                 ]}
               >
                 {label}
@@ -75,7 +80,7 @@ const path = Astro.url.pathname;
                 href={RESUME_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-2.5 py-1 rounded-md text-xs font-medium ring-1 ring-gray-300 text-gray-700 hover:bg-gray-100 dark:ring-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+                class="px-2.5 py-1 rounded-md text-xs font-medium ring-1 ring-line-strong text-body hover:bg-surface transition-colors"
               >
                 Resume
               </a>
@@ -84,8 +89,9 @@ const path = Astro.url.pathname;
           <button
             type="button"
             id="theme-toggle"
-            aria-label="Toggle dark mode"
-            class="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            class="p-1.5 rounded-md text-muted hover:text-ink hover:bg-surface transition-colors"
           >
             <!-- moon (shown in light mode) -->
             <svg class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -106,35 +112,88 @@ const path = Astro.url.pathname;
     </main>
 
     <footer
-      class="bg-slate-800 dark:bg-slate-900 dark:border-t dark:border-slate-800 text-slate-400 px-4 sm:px-6 py-6"
+      class="relative z-10 bg-footer text-footer-text px-4 sm:px-6 py-6"
     >
       <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
         <p>© {new Date().getFullYear()} {NAME}</p>
         <div class="flex gap-4">
           {SOCIAL_LINKS.github && (
-            <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">GitHub</a>
+            <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">GitHub</a>
           )}
           {SOCIAL_LINKS.linkedin && (
-            <a href={SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">LinkedIn</a>
+            <a href={SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">LinkedIn</a>
           )}
           {SOCIAL_LINKS.instagram && (
-            <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Instagram</a>
+            <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">Instagram</a>
           )}
           {SOCIAL_LINKS.email && (
-            <a href={`mailto:${SOCIAL_LINKS.email}`} class="hover:text-white transition-colors">Email</a>
+            <a href={`mailto:${SOCIAL_LINKS.email}`} class="hover:text-footer-text-hover transition-colors">Email</a>
           )}
         </div>
       </div>
     </footer>
 
     <script>
-      // Light/dark toggle. The initial theme is set by the inline script in <head>.
-      document.getElementById("theme-toggle")?.addEventListener("click", () => {
-        const dark = document.documentElement.classList.toggle("dark");
+      // Light/dark theme. The initial theme is set by the inline script in <head>.
+      // With nothing saved, the site follows the OS setting, live. Clicking the toggle saves
+      // a choice, unless that choice matches the OS, in which case it goes back to following the OS.
+      const root = document.documentElement;
+      const toggle = document.getElementById("theme-toggle");
+      const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const systemDark = matchMedia("(prefers-color-scheme: dark)");
+      const heroNav = document.querySelector<HTMLElement>("nav[data-hero-nav]");
+
+      // Match the browser's UI to what's under the nav: the hero colour at the top of the
+      // homepage, otherwise the page colour.
+      const syncThemeColor = () => {
+        const overHero = heroNav && !heroNav.hasAttribute("data-solid");
+        const color = getComputedStyle(root).getPropertyValue(overHero ? "--hero" : "--page").trim();
+        if (themeColor && color) themeColor.content = color;
+      };
+
+      const applyTheme = (dark: boolean) => {
+        // Switch every colour in the same frame; see `.theme-switching` in global.css
+        root.classList.add("theme-switching");
+        root.classList.toggle("dark", dark);
+        void root.offsetWidth; // apply the new colours before turning transitions back on
+        root.classList.remove("theme-switching");
+        toggle?.setAttribute("aria-pressed", String(dark));
+        syncThemeColor();
+      };
+
+      toggle?.setAttribute("aria-pressed", String(root.classList.contains("dark")));
+      toggle?.addEventListener("click", () => {
+        const dark = !root.classList.contains("dark");
+        applyTheme(dark);
         try {
-          localStorage.setItem("theme", dark ? "dark" : "light");
+          if (dark === systemDark.matches) localStorage.removeItem("theme");
+          else localStorage.setItem("theme", dark ? "dark" : "light");
         } catch (e) {}
       });
+
+      systemDark.addEventListener("change", (e) => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch (err) {}
+        if (!saved) applyTheme(e.matches);
+      });
+
+      // Homepage: make the nav solid once the content below the hero reaches it. (The hero
+      // itself may be pinned in place while the content slides over it, so watch the content.)
+      const afterHero = document.querySelector("[data-after-hero]");
+      if (heroNav && afterHero) {
+        const update = () => {
+          const solid = afterHero.getBoundingClientRect().top <= heroNav.offsetHeight;
+          if (solid === heroNav.hasAttribute("data-solid")) return;
+          heroNav.toggleAttribute("data-solid", solid);
+          syncThemeColor();
+        };
+        heroNav.toggleAttribute("data-solid", afterHero.getBoundingClientRect().top <= heroNav.offsetHeight);
+        addEventListener("scroll", update, { passive: true });
+        addEventListener("resize", update);
+      }
+      syncThemeColor();
     </script>
   </body>
 </html>

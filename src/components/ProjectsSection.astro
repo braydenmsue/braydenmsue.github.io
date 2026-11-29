@@ -14,7 +14,7 @@ const projects = await getSortedProjects();
         {projects.map((project) => <ProjectCard project={project} />)}
       </div>
     ) : (
-      <p class="text-center text-gray-500 dark:text-slate-500">No projects yet.</p>
+      <p class="text-center text-muted">No projects yet.</p>
     )
   }
 </section>

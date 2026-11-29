@@ -1,5 +1,6 @@
 ---
 // Brand icons from Font Awesome Free (CC BY 4.0, https://fontawesome.com/license/free).
+// Icons take the surrounding text colour.
 // They're inlined as SVG at build time, so no icon library is sent to the browser.
 import { faGithub, faInstagram, faLinkedin } from "@fortawesome/free-brands-svg-icons";
 import { SOCIAL_LINKS } from "../site";
@@ -28,7 +29,7 @@ const icons = [
         rel="noopener noreferrer"
         aria-label={label}
         title={label}
-        class="p-1 text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors"
+        class="p-1 opacity-75 hover:opacity-100 transition-opacity"
       >
         <svg width={size} height={size} viewBox={`0 0 ${width} ${height}`} fill="currentColor" aria-hidden="true">
           <path d={Array.isArray(path) ? path.join(" ") : path} />

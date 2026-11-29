@@ -8,22 +8,36 @@ import SocialIcons from "../components/SocialIcons.astro";
 import { BIO, NAME, TITLE } from "../site";
 ---
 
-<Base>
-  <!-- Hero -->
-  <section class="bg-gray-200/70 dark:bg-slate-900 px-4 sm:px-6 py-20 sm:py-28 text-center">
-    <h1 class="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-slate-100 tracking-tight">{NAME}</h1>
-    <p class="mt-3 text-xl text-gray-600 dark:text-slate-400">{TITLE}</p>
-    <p class="mt-6 max-w-xl mx-auto text-gray-600 dark:text-slate-400 leading-relaxed">{BIO}</p>
-    <div class="mt-6 flex justify-center gap-3">
-      <SocialIcons size={22} />
+<Base fullHero>
+  <!-- Full-screen hero; see the "Full-screen hero" block in global.css for the scroll effect -->
+  <section class="hero relative h-svh flex items-center justify-center bg-hero text-on-hero px-4 sm:px-6 text-center">
+    <div class="hero-content">
+      <h1 class="text-5xl sm:text-7xl font-bold tracking-tight">{NAME}</h1>
+      <p class="mt-4 text-xl sm:text-2xl opacity-85">{TITLE}</p>
+      <p class="mt-6 max-w-xl mx-auto leading-relaxed opacity-85">{BIO}</p>
+      <div class="mt-6 flex justify-center gap-3">
+        <SocialIcons size={24} />
+      </div>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <Button href="#projects" variant="inverse">View Projects</Button>
+        <Button href="/contact/" variant="outline-inverse">Get in Touch</Button>
+      </div>
     </div>
-    <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <Button href="#projects">View Projects</Button>
-      <Button href="/contact/" variant="ghost">Get in Touch</Button>
-    </div>
+
+    <a
+      href="#about"
+      aria-label="Scroll to About"
+      class="absolute bottom-8 left-1/2 -translate-x-1/2 p-2 opacity-70 hover:opacity-100 transition-opacity"
+    >
+      <svg class="w-6 h-6 motion-safe:animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+    </a>
   </section>
 
-  <AboutSection />
-  <ExperienceSection />
-  <ProjectsSection />
+  <!-- Everything below slides up over the hero, so it needs its own background -->
+  <div data-after-hero class="relative z-10 bg-page shadow-[0_-12px_32px_var(--overlap-shadow)]">
+    <AboutSection />
+    <ExperienceSection />
+    <ProjectsSection />
+  </div>
 </Base>

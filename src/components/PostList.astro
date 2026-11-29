@@ -13,30 +13,30 @@ const compact = size === "compact";
 const Title = compact ? "p" : "h2";
 ---
 
-<div class="divide-y divide-gray-200 dark:divide-slate-800">
+<div class="divide-y divide-line">
   {
     posts.map((post) => (
       <a href={`/blog/${post.id}/`} class:list={["block group", compact ? "py-3.5" : "py-5"]}>
         <div class:list={["flex items-baseline justify-between", compact ? "gap-4" : "gap-6"]}>
           <Title
             class:list={[
-              "group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors",
+              "group-hover:text-accent transition-colors",
               compact
-                ? "font-medium text-gray-800 dark:text-slate-200"
-                : "font-semibold text-gray-900 dark:text-slate-100",
+                ? "font-medium text-ink"
+                : "font-semibold text-ink",
             ]}
           >
             {post.data.title}
           </Title>
-          <span class="text-xs text-gray-500 dark:text-slate-500 shrink-0">{formatDate(post.data.date)}</span>
+          <span class="text-xs text-muted shrink-0">{formatDate(post.data.date)}</span>
         </div>
         {post.data.summary && (
           <p
             class:list={[
               "text-sm",
               compact
-                ? "text-gray-500 dark:text-slate-500 mt-0.5"
-                : "text-gray-600 dark:text-slate-400 mt-1 leading-relaxed",
+                ? "text-muted mt-0.5"
+                : "text-muted mt-1 leading-relaxed",
             ]}
           >
             {post.data.summary}

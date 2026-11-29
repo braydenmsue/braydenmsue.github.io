@@ -1,18 +1,20 @@
 ---
 interface Props {
   href: string;
-  variant?: "primary" | "secondary" | "success" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "inverse" | "outline-inverse";
   external?: boolean;
 }
 
 const { href, variant = "primary", external = false } = Astro.props;
 
 const styles = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700",
-  secondary: "bg-gray-800 text-white hover:bg-gray-900 dark:bg-slate-700 dark:hover:bg-slate-600",
-  success: "bg-green-600 text-white hover:bg-green-700",
-  ghost:
-    "text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800",
+  primary: "bg-fill text-on-fill hover:bg-fill-hover",
+  // Outlined so it never competes with the solid primary button
+  secondary: "text-ink ring-1 ring-line-strong hover:bg-surface",
+  ghost: "text-body ring-1 ring-line-strong hover:bg-surface",
+  // For use on the homepage hero
+  inverse: "bg-on-hero text-hero hover:opacity-90",
+  "outline-inverse": "text-on-hero ring-1 ring-current/70 hover:bg-on-hero/10",
 };
 ---
 

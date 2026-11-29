@@ -5,14 +5,14 @@ import Tag from "./Tag.astro";
 import { RESUME_URL } from "../lib/resume";
 import { EDUCATION, EXPERIENCE, SKILLS } from "../site";
 
-const card = "bg-white dark:bg-slate-900 rounded-xl ring-1 ring-gray-200 dark:ring-slate-800 shadow-sm p-5";
-const h3 = "text-lg font-bold text-gray-900 dark:text-slate-100 mb-4";
+const card = "bg-surface rounded-xl ring-1 ring-line shadow-sm p-5";
+const h3 = "text-lg font-bold text-ink mb-4";
 const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
 ---
 
 <section
   id="experience"
-  class="scroll-mt-16 bg-gray-100 dark:bg-slate-900/50 border-y border-gray-200 dark:border-slate-800"
+  class="scroll-mt-16 bg-subtle border-y border-line"
 >
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-16">
     <SectionHeading>Experience</SectionHeading>
@@ -24,8 +24,8 @@ const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
           <div class="space-y-4 mb-12">
             {EXPERIENCE.map((job) => (
               <div class={card}>
-                <p class="font-semibold text-gray-900 dark:text-slate-100">{job.role}</p>
-                <p class="text-sm text-gray-500 dark:text-slate-500">
+                <p class="font-semibold text-ink">{job.role}</p>
+                <p class="text-sm text-muted">
                   {job.company} · {job.dates}
                 </p>
                 {job.points && job.points.length > 0 && (
@@ -47,8 +47,8 @@ const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
           <div class="space-y-4 mb-12">
             {EDUCATION.map((item) => (
               <div class={card}>
-                <p class="font-semibold text-gray-900 dark:text-slate-100">{item.degree}</p>
-                <p class="text-sm text-gray-500 dark:text-slate-500">
+                <p class="font-semibold text-ink">{item.degree}</p>
+                <p class="text-sm text-muted">
                   {item.school} · {item.dates}
                 </p>
               </div>
@@ -69,12 +69,12 @@ const isEmpty = !EXPERIENCE.length && !EDUCATION.length && !SKILLS.length;
       )
     }
 
-    {isEmpty && <p class="text-center text-gray-500 dark:text-slate-500 mb-12">Details coming soon.</p>}
+    {isEmpty && <p class="text-center text-muted mb-12">Details coming soon.</p>}
 
     {
       RESUME_URL && (
         <div class="text-center">
-          <Button href={RESUME_URL} variant="success" external>Download Full Resume ↓</Button>
+          <Button href={RESUME_URL} variant="primary" external>Download Full Resume ↓</Button>
         </div>
       )
     }
