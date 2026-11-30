@@ -30,7 +30,13 @@ interface Options {
   /** CSS custom property holding the dot colour. */
   colorVar?: string;
   /** Portrait map URL and the element whose box the face is fitted into. */
-  face?: { src: string; slot: HTMLElement };
+  face?: {
+    src: string;
+    slot: HTMLElement;
+    /** On wide screens the head is at most FACE_SCALE × this element's height (the hero
+     * text) and is centred on it vertically. */
+    match?: HTMLElement;
+  };
 }
 
 const loadImage = (src: string) =>
@@ -104,16 +110,20 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     if (!map || !face) return;
 
     // Place the head, in cell coordinates. On wide screens it sits in the slot's column
-    // (right of the text, allowed a little wider than the slot) and is centred vertically
-    // in the hero, as tall as the hero allows. On phones it fits inside the slot above the
-    // text.
+    // (right of the text, allowed a little wider than the slot), at most FACE_SCALE times
+    // the hero text's height and centred on it vertically, so it stays in proportion to
+    // the text on big screens. On phones it fits inside the slot above the text.
     const c = canvas.getBoundingClientRect();
     const s = face.slot.getBoundingClientRect();
     const aspect = map.width / map.height;
     const wide = c.width >= 768;
-    const MARGIN = 48; // above and below the head on wide screens
-    const top = wide ? MARGIN : s.top - c.top;
-    const maxH = wide ? c.height - 2 * MARGIN : s.height;
+    const MARGIN = 48; // minimum gap above and below the head on wide screens
+    const FACE_SCALE = 1.33; // max head height relative to the hero text
+    const m = face.match?.getBoundingClientRect();
+    const roomH = c.height - 2 * MARGIN;
+    const maxH = wide ? (m ? Math.min(m.height * FACE_SCALE, roomH) : roomH) : s.height;
+    const centreY = m ? m.top - c.top + m.height / 2 : c.height / 2;
+    const top = wide ? Math.min(Math.max(centreY - maxH / 2, MARGIN), c.height - MARGIN - maxH) : s.top - c.top;
     const maxW = wide ? s.width * 1.2 : s.width;
     const fh = Math.floor(Math.min(maxH, maxW / aspect) / cell);
     const fw = Math.round(fh * aspect);
@@ -199,11 +209,14 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   draw(performance.now());
   play();
 
-  new ResizeObserver(() => {
+  // Re-fit on resize, and when the hero text changes height (e.g. once the web fonts load).
+  const refit = new ResizeObserver(() => {
     layout();
     readTheme();
     draw(performance.now());
-  }).observe(canvas);
+  });
+  refit.observe(canvas);
+  if (face?.match) refit.observe(face.match);
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

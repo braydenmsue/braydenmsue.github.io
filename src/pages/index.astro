@@ -24,7 +24,7 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-40 xl:pb-24 min-h-svh grid gap-8 md:grid-cols-12 md:items-end">
       <div data-face-slot aria-hidden="true" class="h-[32svh] md:h-auto md:self-stretch md:col-span-5 md:col-start-8 md:row-start-1 md:py-2"></div>
 
-      <div class="intro md:col-span-7 md:row-start-1">
+      <div data-hero-text class="intro md:col-span-7 md:row-start-1">
         <p style="--i: 0" class="font-mono text-xs lowercase opacity-85">{NAME.toLowerCase()} — {TITLE.toLowerCase()}</p>
         <h1 style="--i: 1" class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.05] text-balance">
           {headline.map(({ text, em }) => (em ? <em class="font-serif font-normal">{text}</em> : text))}
@@ -129,5 +129,6 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
 
   const canvas = document.querySelector<HTMLCanvasElement>("[data-hero-field]");
   const slot = document.querySelector<HTMLElement>("[data-face-slot]");
-  if (canvas) startHero(canvas, slot ? { face: { src: "/images/face.png", slot } } : {});
+  const match = document.querySelector<HTMLElement>("[data-hero-text]") ?? undefined;
+  if (canvas) startHero(canvas, slot ? { face: { src: "/images/face.png", slot, match } } : {});
 </script>
