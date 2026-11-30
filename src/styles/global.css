@@ -29,9 +29,9 @@
   --surface: #faf7f0; /* cards (raised, so lighter than the page) */
   --line: #dcd2be; /* decorative borders and dividers */
   --line-strong: #8f816b; /* input borders, control outlines: 3.3:1 on page */
-  --hero: #8fb396; /* homepage hero (sage) */
-  --on-hero: #2a2622; /* text on --hero: 6.5:1 */
-  --hero-dot: #b3ccb6; /* dithered hero (src/lib/hero.ts); lighter so text over it gains contrast (8.7:1) */
+  --hero: #80b08b; /* homepage hero (sage) */
+  --on-hero: #1a1815; /* text on --hero: 7.2:1 (5.6:1 at the 85% opacity used for smaller hero text) */
+  --hero-dot: #a4cbad; /* dithered hero (src/lib/hero.ts); lighter so text over it gains contrast (8.4:1) */
   --fill: #7a5c40; /* primary buttons (tan-brown): 5.3:1 on page */
   --fill-hover: #654b33;
   --on-fill: #f4efe4; /* text on --fill: 5.3:1 */
