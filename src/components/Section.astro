@@ -1,0 +1,20 @@
+---
+// Homepage section: a small numbered label on the left, content on the right.
+// On phones the label sits above the content.
+interface Props {
+  id: string;
+  index: number;
+  label: string;
+}
+
+const { id, index, label } = Astro.props;
+---
+
+<section id={id} class="scroll-mt-8 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 grid gap-6 md:grid-cols-12 md:gap-8">
+  <h2 class="md:col-span-3 font-mono text-xs lowercase text-muted md:pt-1.5">
+    <span class="md:sticky md:top-8">{String(index).padStart(2, "0")} — {label}</span>
+  </h2>
+  <div class="md:col-span-9 min-w-0">
+    <slot />
+  </div>
+</section>

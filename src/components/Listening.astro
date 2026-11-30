@@ -1,0 +1,40 @@
+---
+// "Currently listening": top albums from Spotify, fetched at build time.
+import { getTopAlbums } from "../lib/spotify";
+
+const albums = await getTopAlbums();
+---
+
+{
+  albums.length > 0 ? (
+    <ul class="grid grid-cols-3 sm:grid-cols-5 gap-4">
+      {albums.map((album) => (
+        <li class="min-w-0">
+          <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" class="group block">
+            {album.imageUrl ? (
+              <img
+                src={album.imageUrl}
+                alt=""
+                loading="lazy"
+                class="w-full aspect-square object-cover rounded-md ring-1 ring-line group-hover:-translate-y-1 transition-transform"
+              />
+            ) : (
+              <div class="w-full aspect-square rounded-md bg-surface ring-1 ring-line" />
+            )}
+            <p class="mt-2 text-sm text-ink truncate group-hover:text-accent transition-colors">{album.name}</p>
+            <p class="font-mono text-xs text-muted truncate lowercase">{album.artist}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <>
+      <ul class="grid grid-cols-3 sm:grid-cols-5 gap-4" aria-hidden="true">
+        {Array.from({ length: 5 }, () => (
+          <li class="aspect-square rounded-md bg-surface ring-1 ring-line" />
+        ))}
+      </ul>
+      <p class="mt-3 font-mono text-xs text-muted">spotify data unavailable</p>
+    </>
+  )
+}

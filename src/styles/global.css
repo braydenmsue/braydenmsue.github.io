@@ -39,12 +39,8 @@
   --ink: #2a2622; /* headings (charcoal): 13.1:1 */
   --body: #4a443c; /* body text: 8.4:1 */
   --muted: #625a4f; /* secondary text: 5.6:1 on bands, 6.3:1 on cards */
-  --footer: #2a2622;
-  --footer-text: #c9bda6; /* 8.1:1 */
-  --footer-text-hover: #f4efe4;
   --code-bg: #2a2622; /* code blocks without their own highlighting */
   --code-text: #ebe3d3;
-  --overlap-shadow: rgb(0 0 0 / 0.12); /* content sliding over the hero */
 }
 
 .dark {
@@ -64,12 +60,8 @@
   --ink: #f4efe4; /* 14.4:1 */
   --body: #d9d2c5;
   --muted: #a39a8c; /* 5.2:1 on cards */
-  --footer: #181614;
-  --footer-text: #a39a8c; /* 6.5:1 */
-  --footer-text-hover: #f4efe4;
   --code-bg: #181614;
   --code-text: #d9d2c5;
-  --overlap-shadow: rgb(0 0 0 / 0.5); /* shadows need more weight on dark */
 }
 
 @theme {
@@ -94,9 +86,6 @@
   --color-ink: var(--ink);
   --color-body: var(--body);
   --color-muted: var(--muted);
-  --color-footer: var(--footer);
-  --color-footer-text: var(--footer-text);
-  --color-footer-text-hover: var(--footer-text-hover);
 }
 
 html {
@@ -135,55 +124,21 @@ html {
 }
 
 /* ---------------------------------------------------------------------------
-   Full-screen hero (homepage). The hero stays put and fades out while the
-   rest of the page slides up over it. Without scroll-driven animation
-   support, or with reduced motion on, the hero just scrolls away like a
-   normal section.
-
-   The nav sits transparent over the hero, in the hero's text colour, and
-   turns solid once the hero is gone (Base.astro sets `data-solid`). It does
-   this by re-pointing the palette variables inside the nav, so the nav's own
-   classes (`bg-page/80`, `text-muted`, …) need no special cases.
+   Homepage intro. The hero's text rises in, one line after another. Nothing
+   blocks the page: it is all under a second and the content is readable
+   throughout.
    --------------------------------------------------------------------------- */
-nav[data-hero-nav] {
-  position: fixed;
-  inset-inline: 0;
-  transition:
-    background-color 0.3s,
-    border-color 0.3s,
-    backdrop-filter 0.3s;
-}
-
-nav[data-hero-nav]:not([data-solid]) {
-  --page: transparent;
-  --line: transparent;
-  --ink: var(--on-hero);
-  --body: var(--on-hero);
-  --muted: color-mix(in srgb, var(--on-hero) 85%, transparent); /* 4.9:1 on light hero */
-  --accent: var(--on-hero);
-  --surface: color-mix(in srgb, var(--on-hero) 12%, transparent);
-  backdrop-filter: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    .hero {
-      position: sticky;
-      top: 0;
-    }
-
-    .hero-content {
-      animation: hero-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 80svh;
-    }
+  .intro > * {
+    animation: intro-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 150ms);
   }
 }
 
-@keyframes hero-out {
-  to {
+@keyframes intro-rise {
+  from {
     opacity: 0;
-    transform: translateY(-6svh) scale(0.97);
+    transform: translateY(0.75rem);
   }
 }
 

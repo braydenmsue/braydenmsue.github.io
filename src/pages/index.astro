@@ -1,43 +1,113 @@
 ---
 import Base from "../layouts/Base.astro";
-import AboutSection from "../components/AboutSection.astro";
-import Button from "../components/Button.astro";
-import ExperienceSection from "../components/ExperienceSection.astro";
-import ProjectsSection from "../components/ProjectsSection.astro";
-import SocialIcons from "../components/SocialIcons.astro";
-import { BIO, NAME, TITLE } from "../site";
+import Listening from "../components/Listening.astro";
+import ProjectRows from "../components/ProjectRows.astro";
+import Section from "../components/Section.astro";
+import { getSortedProjects } from "../lib/content";
+import { RESUME_URL } from "../lib/resume";
+import { ABOUT, BIO, EDUCATION, EXPERIENCE, HEADLINE, NAME, SKILLS, SOCIAL_LINKS, TITLE } from "../site";
+
+const projects = await getSortedProjects();
+
+// "*word*" in the headline is set in the serif italic.
+const headline = HEADLINE.split(/\*([^*]+)\*/).map((text, i) => ({ text, em: i % 2 === 1 }));
+
+const link = "underline underline-offset-4 decoration-current/40 hover:decoration-current transition-colors";
+const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b border-line first:border-t";
 ---
 
-<Base fullHero>
-  <!-- Full-screen hero; see the "Full-screen hero" block in global.css for the scroll effect -->
-  <section class="hero relative h-svh flex items-center justify-center bg-hero text-on-hero px-4 sm:px-6 text-center">
-    <div class="hero-content">
-      <h1 class="text-5xl sm:text-7xl font-bold tracking-tight">{NAME}</h1>
-      <p class="mt-4 text-xl sm:text-2xl opacity-85">{TITLE}</p>
-      <p class="mt-6 max-w-xl mx-auto leading-relaxed opacity-85">{BIO}</p>
-      <div class="mt-6 flex justify-center gap-3">
-        <SocialIcons size={24} />
-      </div>
-      <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <Button href="#projects" variant="inverse">View Projects</Button>
-        <Button href="/contact/" variant="outline-inverse">Get in Touch</Button>
+<Base overlayHeader>
+  <!-- Hero: a short intro, left-aligned -->
+  <section class="relative bg-hero text-on-hero overflow-hidden">
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-14 sm:pb-20 min-h-[78svh] grid gap-8 md:grid-cols-12 md:items-end">
+      <div class="intro md:col-span-7 md:row-start-1">
+        <p style="--i: 0" class="font-mono text-xs lowercase opacity-85">{NAME.toLowerCase()} — {TITLE.toLowerCase()}</p>
+        <h1 style="--i: 1" class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.05] text-balance">
+          {headline.map(({ text, em }) => (em ? <em class="font-serif font-normal">{text}</em> : text))}
+        </h1>
+        <p style="--i: 2" class="mt-6 max-w-xl text-base sm:text-lg leading-relaxed opacity-85">{BIO}</p>
+        <p style="--i: 3" class="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm lowercase">
+          <a href="#projects" class={link}>projects ↓</a>
+          <a href="/contact/" class={link}>get in touch →</a>
+          {SOCIAL_LINKS.github && <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" class={link}>github ↗</a>}
+        </p>
       </div>
     </div>
-
-    <a
-      href="#about"
-      aria-label="Scroll to About"
-      class="absolute bottom-8 left-1/2 -translate-x-1/2 p-2 opacity-70 hover:opacity-100 transition-opacity"
-    >
-      <svg class="w-6 h-6 motion-safe:animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
-    </a>
   </section>
 
-  <!-- Everything below slides up over the hero, so it needs its own background -->
-  <div data-after-hero class="relative z-10 bg-page shadow-[0_-12px_32px_var(--overlap-shadow)]">
-    <AboutSection />
-    <ExperienceSection />
-    <ProjectsSection />
-  </div>
+  <Section id="about" index={1} label="about">
+    <div class="max-w-2xl space-y-4 text-lg leading-relaxed">
+      {ABOUT.map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+  </Section>
+
+  <Section id="listening" index={2} label="currently listening">
+    <Listening />
+  </Section>
+
+  <Section id="experience" index={3} label="experience">
+    {EXPERIENCE.length === 0 && EDUCATION.length === 0 && SKILLS.length === 0 && <p class="text-muted">Details coming soon.</p>}
+
+    {
+      EXPERIENCE.length > 0 && (
+        <ol>
+          {EXPERIENCE.map((job) => (
+            <li class={timeline}>
+              <p class="font-mono text-xs text-muted pt-1">{job.dates.toLowerCase()}</p>
+              <div>
+                <p class="text-ink font-medium">
+                  {job.role} <span class="text-muted font-normal">· {job.company}</span>
+                </p>
+                {job.points && job.points.length > 0 && (
+                  <ul class="mt-2 space-y-1 text-sm leading-relaxed list-disc pl-4 marker:text-line-strong">
+                    {job.points.map((point) => <li>{point}</li>)}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+
+    {
+      EDUCATION.length > 0 && (
+        <>
+          <h3 class="mt-12 mb-3 font-mono text-xs lowercase text-muted">education</h3>
+          <ol>
+            {EDUCATION.map((item) => (
+              <li class={timeline}>
+                <p class="font-mono text-xs text-muted pt-1">{item.dates.toLowerCase()}</p>
+                <p class="text-ink font-medium">
+                  {item.degree} <span class="text-muted font-normal">· {item.school}</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )
+    }
+
+    {
+      SKILLS.length > 0 && (
+        <>
+          <h3 class="mt-12 mb-3 font-mono text-xs lowercase text-muted">tools</h3>
+          <p class="font-mono text-sm text-body lowercase">{SKILLS.join(" / ")}</p>
+        </>
+      )
+    }
+
+    {
+      RESUME_URL && (
+        <p class="mt-10 font-mono text-sm lowercase">
+          <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" class:list={[link, "text-accent"]}>full resume ↗</a>
+        </p>
+      )
+    }
+  </Section>
+
+  <Section id="projects" index={4} label="projects">
+    {projects.length > 0 ? <ProjectRows projects={projects} /> : <p class="text-muted">No projects yet.</p>}
+  </Section>
 </Base>
+

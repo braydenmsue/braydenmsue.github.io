@@ -1,27 +1,28 @@
 ---
 import "../styles/global.css";
+import NavIsland from "../components/NavIsland.astro";
 import { RESUME_URL } from "../lib/resume";
 import { NAME, SOCIAL_LINKS } from "../site";
 
 interface Props {
   title?: string;
   description?: string;
-  /** The page opens with a full-screen hero; the nav stays hidden until it scrolls away. */
-  fullHero?: boolean;
+  /** Shown after the name in the top bar, e.g. "» brayden sue · blog". Defaults to the lowercased title. */
+  section?: string;
+  /** Let the first section sit under the top bar (used by the homepage hero). */
+  overlayHeader?: boolean;
 }
 
-const { title, description = `Personal site of ${NAME}`, fullHero = false } = Astro.props;
+const { title, description = `Personal site of ${NAME}`, section = title?.toLowerCase(), overlayHeader = false } = Astro.props;
 const pageTitle = title ? `${title} · ${NAME}` : NAME;
-
-// "/#..." links jump to sections on the homepage; the rest are separate pages.
-// `section` is the URL prefix that marks a link as the current page.
-const nav = [
-  { href: "/#about", label: "About" },
-  { href: "/#experience", label: "Experience" },
-  { href: "/#projects", label: "Projects", section: "/projects/" },
-  { href: "/blog/", label: "Blog", section: "/blog/" },
-];
 const path = Astro.url.pathname;
+
+const footerLinks = [
+  { label: "github", href: SOCIAL_LINKS.github },
+  { label: "linkedin", href: SOCIAL_LINKS.linkedin },
+  { label: "instagram", href: SOCIAL_LINKS.instagram },
+  { label: "email", href: SOCIAL_LINKS.email && `mailto:${SOCIAL_LINKS.email}` },
+].filter((l) => l.href);
 ---
 
 <!doctype html>
@@ -44,94 +45,49 @@ const path = Astro.url.pathname;
       })();
     </script>
   </head>
-  <body
-    class="min-h-screen flex flex-col bg-page text-body antialiased"
-  >
-    <nav
-      data-hero-nav={fullHero ? "" : undefined}
-      class="bg-page/80 backdrop-blur border-b border-line sticky top-0 z-20"
+  <body class="min-h-screen flex flex-col bg-page text-body font-sans antialiased">
+    <header
+      class:list={[
+        "z-20 font-mono text-xs lowercase",
+        overlayHeader ? "absolute inset-x-0 top-0 text-on-hero" : "text-muted",
+      ]}
     >
-      <div
-        class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
-      >
-        <a href="/" class="text-ink font-semibold tracking-tight">{NAME}</a>
-        <!-- Page links: full-width second row on phones, inline on desktop -->
-        <div class="order-last w-full flex items-center gap-x-4 text-sm sm:order-none sm:w-auto sm:ml-auto sm:gap-x-5">
-          {
-            nav.map(({ href, label, section }) => (
-              <a
-                href={href}
-                class:list={[
-                  "transition-colors",
-                  section && path.startsWith(section)
-                    ? "text-accent font-medium"
-                    : "text-muted hover:text-ink",
-                ]}
-              >
-                {label}
-              </a>
-            ))
-          }
-        </div>
-        <div class="flex items-center gap-x-2 text-sm">
-          {
-            RESUME_URL && (
-              <a
-                href={RESUME_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="px-2.5 py-1 rounded-md text-xs font-medium ring-1 ring-line-strong text-body hover:bg-surface transition-colors"
-              >
-                Resume
-              </a>
-            )
-          }
-          <button
-            type="button"
-            id="theme-toggle"
-            aria-label="Dark mode"
-            aria-pressed="false"
-            class="p-1.5 rounded-md text-muted hover:text-ink hover:bg-surface transition-colors"
-          >
-            <!-- moon (shown in light mode) -->
-            <svg class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
-              /></svg>
-            <!-- sun (shown in dark mode) -->
-            <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-              ></path></svg>
-          </button>
-        </div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
+        <p>
+          <a href="/" class="hover:opacity-70 transition-opacity">» {NAME.toLowerCase()}</a>
+          {section && <span class="opacity-70"> · {section}</span>}
+        </p>
+        {
+          RESUME_URL && (
+            <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4 decoration-current/40 hover:decoration-current transition-colors">
+              resume ↗
+            </a>
+          )
+        }
       </div>
-    </nav>
+    </header>
 
     <main class="flex-1">
       <slot />
     </main>
 
-    <footer
-      class="relative z-10 bg-footer text-footer-text px-4 sm:px-6 py-6"
-    >
-      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-        <p>© {new Date().getFullYear()} {NAME}</p>
-        <div class="flex gap-4">
-          {SOCIAL_LINKS.github && (
-            <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">GitHub</a>
-          )}
-          {SOCIAL_LINKS.linkedin && (
-            <a href={SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">LinkedIn</a>
-          )}
-          {SOCIAL_LINKS.instagram && (
-            <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" class="hover:text-footer-text-hover transition-colors">Instagram</a>
-          )}
-          {SOCIAL_LINKS.email && (
-            <a href={`mailto:${SOCIAL_LINKS.email}`} class="hover:text-footer-text-hover transition-colors">Email</a>
-          )}
+    <!-- Bottom padding keeps the footer clear of the nav island -->
+    <footer class="border-t border-line font-mono text-xs lowercase text-muted pt-6 pb-24">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <p>© {new Date().getFullYear()} {NAME.toLowerCase()}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          {
+            footerLinks.map(({ label, href }) => (
+              <a href={href} {...(!href!.startsWith("mailto:") && { target: "_blank", rel: "noopener noreferrer" })} class="hover:text-ink transition-colors">
+                {label}
+              </a>
+            ))
+          }
         </div>
       </div>
     </footer>
+
+    <NavIsland />
 
     <script>
       // Light/dark theme. The initial theme is set by the inline script in <head>.
@@ -141,13 +97,10 @@ const path = Astro.url.pathname;
       const toggle = document.getElementById("theme-toggle");
       const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       const systemDark = matchMedia("(prefers-color-scheme: dark)");
-      const heroNav = document.querySelector<HTMLElement>("nav[data-hero-nav]");
 
-      // Match the browser's UI to what's under the nav: the hero colour at the top of the
-      // homepage, otherwise the page colour.
+      // Match the browser's UI to the page background.
       const syncThemeColor = () => {
-        const overHero = heroNav && !heroNav.hasAttribute("data-solid");
-        const color = getComputedStyle(root).getPropertyValue(overHero ? "--hero" : "--page").trim();
+        const color = getComputedStyle(root).getPropertyValue("--page").trim();
         if (themeColor && color) themeColor.content = color;
       };
 
@@ -178,22 +131,22 @@ const path = Astro.url.pathname;
         } catch (err) {}
         if (!saved) applyTheme(e.matches);
       });
-
-      // Homepage: make the nav solid once the content below the hero reaches it. (The hero
-      // itself may be pinned in place while the content slides over it, so watch the content.)
-      const afterHero = document.querySelector("[data-after-hero]");
-      if (heroNav && afterHero) {
-        const update = () => {
-          const solid = afterHero.getBoundingClientRect().top <= heroNav.offsetHeight;
-          if (solid === heroNav.hasAttribute("data-solid")) return;
-          heroNav.toggleAttribute("data-solid", solid);
-          syncThemeColor();
-        };
-        heroNav.toggleAttribute("data-solid", afterHero.getBoundingClientRect().top <= heroNav.offsetHeight);
-        addEventListener("scroll", update, { passive: true });
-        addEventListener("resize", update);
-      }
       syncThemeColor();
+
+      // Homepage: highlight Projects in the nav island while the projects section is on screen.
+      const projects = document.getElementById("projects");
+      const home = document.querySelector('[data-nav="home"]');
+      const projectsLink = document.querySelector('[data-nav="projects"]');
+      if (projects && home && projectsLink) {
+        new IntersectionObserver(
+          ([entry]) => {
+            const [on, off] = entry.isIntersecting ? [projectsLink, home] : [home, projectsLink];
+            on.setAttribute("aria-current", "page");
+            off.removeAttribute("aria-current");
+          },
+          { rootMargin: "-40% 0px -40% 0px" },
+        ).observe(projects);
+      }
     </script>
   </body>
 </html>

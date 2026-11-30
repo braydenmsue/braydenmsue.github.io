@@ -1,0 +1,49 @@
+---
+// Floating navigation "island" pinned to the bottom of the screen, plus the theme toggle.
+// Icons only; each shows its label above it on hover or keyboard focus.
+const path = Astro.url.pathname;
+
+// `match` decides which link is the current page. On the homepage, the script in
+// Base.astro moves the highlight between Home and Projects as you scroll.
+const links = [
+  { href: "/", label: "Home", match: (p: string) => p === "/", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" },
+  { href: "/#projects", label: "Projects", match: (p: string) => p.startsWith("/projects/"), icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" },
+  { href: "/photos/", label: "Photos", match: (p: string) => p.startsWith("/photos/"), icon: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM21 15l-5-5-9 9M8.5 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" },
+  { href: "/lab/", label: "Lab", match: (p: string) => p.startsWith("/lab/"), icon: "M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" },
+  { href: "/blog/", label: "Blog", match: (p: string) => p.startsWith("/blog/"), icon: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" },
+];
+
+const item =
+  "group relative grid place-items-center w-10 h-10 rounded-full transition-colors text-muted hover:text-ink hover:bg-page aria-[current=page]:text-ink aria-[current=page]:bg-page";
+const tip =
+  "pointer-events-none absolute bottom-full mb-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink text-page font-mono text-[11px] lowercase px-2 py-1 opacity-0 translate-y-1 transition group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0";
+---
+
+<nav
+  aria-label="Main"
+  class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 p-1.5 rounded-full bg-surface/85 backdrop-blur-md ring-1 ring-line shadow-lg shadow-black/10"
+>
+  {
+    links.map(({ href, label, match, icon }) => (
+      <a href={href} aria-label={label} aria-current={match(path) ? "page" : undefined} data-nav={label.toLowerCase()} class={item}>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d={icon} />
+        </svg>
+        <span class={tip} aria-hidden="true">{label}</span>
+      </a>
+    ))
+  }
+
+  <span class="w-px h-5 bg-line mx-1" aria-hidden="true"></span>
+
+  <button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false" class={item}>
+    <!-- moon (shown in light mode) -->
+    <svg class="w-[18px] h-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+    <!-- sun (shown in dark mode) -->
+    <svg class="w-[18px] h-[18px] hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+    <span class={tip} aria-hidden="true">theme</span>
+  </button>
+</nav>

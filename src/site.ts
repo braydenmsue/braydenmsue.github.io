@@ -3,6 +3,8 @@
 // ---------------------------------------------------------------------------
 export const NAME = "Brayden Sue";
 export const TITLE = "Lorem Ipsum";
+// The big line in the homepage hero. Wrap a word in *asterisks* to set it in the serif italic.
+export const HEADLINE = "Lorem ipsum dolor sit amet, *consectetur* adipiscing elit.";
 // One or two sentences shown in the hero at the top of the homepage.
 export const BIO =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +

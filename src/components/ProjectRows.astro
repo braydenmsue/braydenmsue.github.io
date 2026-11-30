@@ -1,0 +1,59 @@
+---
+// Projects as an index: one row per project. On devices with a mouse, hovering a row
+// shows a preview image that follows the cursor.
+import type { CollectionEntry } from "astro:content";
+import ProjectImage from "./ProjectImage.astro";
+
+interface Props {
+  projects: CollectionEntry<"projects">[];
+}
+
+const { projects } = Astro.props;
+---
+
+<ol class="border-t border-line">
+  {
+    projects.map((project, i) => {
+      const { title, summary, image, year, tags } = project.data;
+      const meta = [year, ...tags.slice(0, 3)].filter(Boolean).join(" · ").toLowerCase();
+      return (
+        <li>
+          <a
+            href={`/projects/${project.id}/`}
+            data-preview-row
+            class="group relative grid grid-cols-[2rem_1fr] sm:grid-cols-[3rem_1fr_auto] gap-x-4 gap-y-1 items-baseline py-6 border-b border-line"
+          >
+            <span class="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
+            <div class="min-w-0">
+              <h3 class="text-2xl sm:text-4xl font-medium tracking-tight text-ink group-hover:text-accent transition-colors">
+                {title}
+              </h3>
+              {summary && <p class="mt-1.5 text-sm text-muted leading-relaxed max-w-xl">{summary}</p>}
+            </div>
+            {meta && (
+              <p class="col-start-2 sm:col-start-auto font-mono text-xs text-muted sm:text-right whitespace-nowrap">{meta}</p>
+            )}
+
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute z-10 left-(--mx) top-(--my) w-64 -translate-x-1/2 -translate-y-[110%] rounded-lg overflow-hidden ring-1 ring-line shadow-xl opacity-0 scale-95 transition-[opacity,scale] duration-200 hidden [@media(hover:hover)]:block group-hover:opacity-100 group-hover:scale-100"
+            >
+              <ProjectImage title={title} image={image} class="aspect-video" />
+            </div>
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<script>
+  // Position each row's preview at the cursor (CSS reads --mx / --my).
+  for (const row of document.querySelectorAll<HTMLElement>("[data-preview-row]")) {
+    row.addEventListener("pointermove", (e) => {
+      const rect = row.getBoundingClientRect();
+      row.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      row.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    });
+  }
+</script>

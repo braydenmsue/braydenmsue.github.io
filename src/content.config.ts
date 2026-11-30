@@ -17,6 +17,7 @@ const projects = defineCollection({
     title: z.string(),
     summary: z.string().optional(),
     order: z.number().default(999),
+    year: z.number().optional(), // shown in the project list
     tags: z.array(z.string()).default([]),
     image: z.string().optional(), // path under public/, e.g. "images/projects/foo.png"
     repo_url: z.url().optional(),
