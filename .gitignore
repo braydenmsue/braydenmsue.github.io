@@ -17,3 +17,6 @@ npm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# portrait source photo and intermediates (see scripts/portrait/face.py)
+scripts/portrait/work/

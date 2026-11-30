@@ -31,6 +31,7 @@
   --line-strong: #8f816b; /* input borders, control outlines: 3.3:1 on page */
   --hero: #8fb396; /* homepage hero (sage) */
   --on-hero: #2a2622; /* text on --hero: 6.5:1 */
+  --hero-dot: #b3ccb6; /* dithered hero (src/lib/hero.ts); lighter so text over it gains contrast (8.7:1) */
   --fill: #7a5c40; /* primary buttons (tan-brown): 5.3:1 on page */
   --fill-hover: #654b33;
   --on-fill: #f4efe4; /* text on --fill: 5.3:1 */
@@ -52,6 +53,7 @@
   --line-strong: #7a7165; /* 3.4:1 on page, 3.0:1 on cards */
   --hero: #285037; /* forest */
   --on-hero: #f4efe4; /* bone: 8.0:1 */
+  --hero-dot: #1a3824; /* darker so text over it gains contrast (11.2:1) */
   --fill: #c2a57e; /* primary buttons (tan) */
   --fill-hover: #b0926a;
   --on-fill: #211f1c; /* 7.1:1 */
@@ -124,9 +126,9 @@ html {
 }
 
 /* ---------------------------------------------------------------------------
-   Homepage intro. The hero's text rises in, one line after another. Nothing
-   blocks the page: it is all under a second and the content is readable
-   throughout.
+   Homepage intro. The hero's text rises in, one line after another, while the
+   dithered field and face resolve behind it (src/lib/hero.ts). Nothing blocks the
+   page: it is all under a second and the content is readable throughout.
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .intro > * {

@@ -17,9 +17,14 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
 ---
 
 <Base overlayHeader>
-  <!-- Hero: a short intro, left-aligned -->
+  <!-- Hero: a short intro over a dithered field with a face worked into it (src/lib/hero.ts).
+       The face is fitted into [data-face-slot]: right of the text on wide screens, above it on phones. -->
   <section class="relative bg-hero text-on-hero overflow-hidden">
+    <canvas data-hero-field aria-hidden="true" class="absolute inset-0 w-full h-full [image-rendering:pixelated]"></canvas>
+
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-14 sm:pb-20 min-h-[78svh] grid gap-8 md:grid-cols-12 md:items-end">
+      <div data-face-slot aria-hidden="true" class="h-[32svh] md:h-auto md:self-stretch md:col-span-5 md:col-start-8 md:row-start-1 md:py-2"></div>
+
       <div class="intro md:col-span-7 md:row-start-1">
         <p style="--i: 0" class="font-mono text-xs lowercase opacity-85">{NAME.toLowerCase()} — {TITLE.toLowerCase()}</p>
         <h1 style="--i: 1" class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.05] text-balance">
@@ -111,3 +116,10 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
   </Section>
 </Base>
 
+<script>
+  import { startHero } from "../lib/hero";
+
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-hero-field]");
+  const slot = document.querySelector<HTMLElement>("[data-face-slot]");
+  if (canvas) startHero(canvas, slot ? { face: { src: "/images/face.png", slot } } : {});
+</script>
