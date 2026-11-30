@@ -32,7 +32,7 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
         <p style="--i: 2" class="mt-6 max-w-xl text-base sm:text-lg leading-relaxed opacity-85">{BIO}</p>
         <p style="--i: 3" class="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm lowercase">
           <a href="#projects" class={link}>projects ↓</a>
-          <a href="/contact/" class={link}>get in touch →</a>
+          {SOCIAL_LINKS.email && <a href={`mailto:${SOCIAL_LINKS.email}`} class={link}>get in touch ↗</a>}
           {SOCIAL_LINKS.github && <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" class={link}>github ↗</a>}
         </p>
       </div>

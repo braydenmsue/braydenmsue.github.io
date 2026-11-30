@@ -27,11 +27,6 @@ export const SOCIAL_LINKS: { github?: string; linkedin?: string; instagram?: str
   email: "braydenmsue@gmail.com",
 };
 
-// Free access key from https://web3forms.com (it's safe to publish — it only
-// allows sending messages to your inbox). Until it's set, the contact page
-// shows a placeholder instead of the form.
-export const WEB3FORMS_ACCESS_KEY: string | undefined = undefined;
-
 // Projects live in content/projects/*.md — see sample-project.md for the format.
 // Blog posts live in content/posts/*.md.
 
