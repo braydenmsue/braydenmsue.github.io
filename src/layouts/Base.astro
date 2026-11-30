@@ -71,8 +71,8 @@ const footerLinks = [
       <slot />
     </main>
 
-    <!-- Bottom padding keeps the footer clear of the nav island -->
-    <footer class="border-t border-line font-mono text-xs lowercase text-muted pt-6 pb-24">
+    <!-- Bottom padding keeps the footer clear of the nav island (at the bottom below xl) -->
+    <footer class="border-t border-line font-mono text-xs lowercase text-muted pt-6 pb-24 xl:pb-6">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
         <p>© {new Date().getFullYear()} {NAME.toLowerCase()}</p>
         <div class="flex flex-wrap gap-x-4 gap-y-1">

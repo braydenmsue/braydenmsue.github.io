@@ -22,7 +22,7 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
   <section class="relative bg-hero text-on-hero overflow-hidden">
     <canvas data-hero-field aria-hidden="true" class="absolute inset-0 w-full h-full [image-rendering:pixelated]"></canvas>
 
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-14 sm:pb-20 min-h-[78svh] grid gap-8 md:grid-cols-12 md:items-end">
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-40 xl:pb-24 min-h-svh grid gap-8 md:grid-cols-12 md:items-end">
       <div data-face-slot aria-hidden="true" class="h-[32svh] md:h-auto md:self-stretch md:col-span-5 md:col-start-8 md:row-start-1 md:py-2"></div>
 
       <div class="intro md:col-span-7 md:row-start-1">
@@ -38,6 +38,16 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
         </p>
       </div>
     </div>
+
+    <!-- Above the nav island when it's at the bottom (below xl) -->
+    <a
+      href="#about"
+      aria-label="Scroll to about"
+      class="absolute left-1/2 -translate-x-1/2 bottom-24 xl:bottom-8 p-2 opacity-70 hover:opacity-100 transition-opacity"
+    >
+      <svg class="w-6 h-6 motion-safe:animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </a>
   </section>
 
   <Section id="about" index={1} label="about">
