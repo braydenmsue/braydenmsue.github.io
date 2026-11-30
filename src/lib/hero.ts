@@ -26,7 +26,8 @@
  * there, swaying. Coming back with the Back button restores the page from the browser's
  * cache without re-running scripts, so `pageshow` triggers the reveal in that case.
  *
- * Motion: the field resolves in on load and the face emerges just after; the pointer
+ * Motion: the field resolves in on load and the face emerges just after, then sways
+ * gently (more once Cattama is there) and, while his eyes are open, blinks. The pointer
  * brings out the faces (and brightens the waves) around it. With reduced motion on, it
  * draws one still frame (with Cattama and the labels if unlocked). Rendering pauses off
  * screen and in hidden tabs.
@@ -50,6 +51,9 @@ const CAT_SHADED = [0, 0.1, 0.55, 0.55, 0.6, 0, 0.6, 0, 0, 0.12, 0.75, 0.95];
 const CAT_SCALE = 0.5; // Cattama's head height ÷ Brayden's
 const CAT_HEAD_ROWS = 60 / 65; // share of his map that is head (his whiskers reach lower)
 const SWAY_DEG = 4; // peak sway angle
+const IDLE_SWAY = 0.45; // Brayden's sway on his own, as a share of SWAY_DEG
+const IDLE_FROM_MS = 1700; // after load, once the face has formed
+const BLINK_MS = 140;
 const SLIDE_MS = 900;
 const REVEAL_DELAY_MS = 1800; // after load, once Brayden's face has formed
 
@@ -212,7 +216,12 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   // Easter-egg state. revealAt: when Cattama starts sliding out (null = no reveal running).
   let showCat = false;
   let revealAt: number | null = null;
-  let swayFrom = Infinity; // when the sway starts ramping in
+  let swayFrom = Infinity; // when the full (with Cattama) sway starts ramping in
+  // Blinks while his eyes are open: every 2.5–6 s, sometimes twice in a row.
+  let blinkAt = start + IDLE_FROM_MS + 1200;
+  const nextBlink = (now: number) => {
+    blinkAt = now + (Math.random() < 0.2 ? 250 : 2500 + Math.random() * 3500);
+  };
 
   const meCodes = meMap ? readCodes(meMap, 30) : null;
   const openCodes = openMap && meMap && openMap.width === meMap.width && openMap.height === meMap.height ? readCodes(openMap, 30) : null;
@@ -468,7 +477,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     } else {
       revealAt = null;
       labelsFrom = 0;
-      swayFrom = start + 1700;
+      swayFrom = start + IDLE_FROM_MS;
     }
     play();
   };
@@ -508,7 +517,10 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
         cat.x0 = Math.round(catHidden + (catHome - catHidden) * easeOutBack(p));
       } else cat.x0 = catHome;
     }
-    const sway = reducedMotion ? 0 : Math.min(1, Math.max(0, (now - swayFrom) / 1000)) * ((SWAY_DEG * Math.PI) / 180);
+    // Sway: a gentle idle sway from load, ramping up to the full one once Cattama is out.
+    const ramp = (ms: number) => Math.min(1, Math.max(0, ms / 1000));
+    const idle = ramp(now - start - IDLE_FROM_MS) * IDLE_SWAY;
+    const sway = reducedMotion ? 0 : (idle + (1 - idle) * ramp(now - swayFrom)) * ((SWAY_DEG * Math.PI) / 180);
     const ts = now / 1000;
 
     headMask.fill(0);
@@ -517,7 +529,9 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     if (me && me.fh) {
       // Eyes open until Cattama shows up (or straight away if he's already there).
       const eyesOpen = !showCat || (revealAt !== null && now < revealAt);
-      me.codes = eyesOpen && openCodes ? openCodes : meCodes!;
+      if (now > blinkAt + BLINK_MS) nextBlink(now);
+      const blinking = !reducedMotion && now >= blinkAt;
+      me.codes = eyesOpen && !blinking && openCodes ? openCodes : meCodes!;
       stamp(me, headMask, headValue, sway * Math.sin(ts * 1.9)); // in front
     }
     drawLabels(now);
