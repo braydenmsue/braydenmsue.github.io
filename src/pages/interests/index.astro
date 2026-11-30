@@ -24,7 +24,8 @@ import Section from "../../components/Section.astro";
 <script>
   // Easter egg: having visited this page, the homepage hero shows Cattama too (see
   // src/lib/hero.ts). Same key as UNLOCKED there; kept inline so this page doesn't load the hero code.
+  // Session storage: the unlock lasts until this tab or window is closed.
   try {
-    localStorage.setItem("cattama-unlocked", "1");
+    sessionStorage.setItem("cattama-unlocked", "1");
   } catch {}
 </script>

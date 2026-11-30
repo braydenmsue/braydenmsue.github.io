@@ -136,17 +136,19 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number) {
   return out;
 }
 
+// Both flags live in sessionStorage, so they last only for the visit: closing the tab or
+// window clears them, and the next visit starts with just Brayden again.
 const storage = {
   get: (k: string) => {
     try {
-      return localStorage.getItem(k);
+      return sessionStorage.getItem(k);
     } catch {
       return null;
     }
   },
   set: (k: string, v: string) => {
     try {
-      localStorage.setItem(k, v);
+      sessionStorage.setItem(k, v);
     } catch {}
   },
 };
