@@ -1,13 +1,22 @@
 ---
-// Placeholder until this page is built, so the nav island doesn't lead to a 404.
-// Planned: photos grouped by trip, plus other things I'm into.
+// Interests: things outside of work. Linked from the nav island and the homepage's
+// About section ("dive deeper").
 import Base from "../../layouts/Base.astro";
+import Listening from "../../components/Listening.astro";
+import Section from "../../components/Section.astro";
 ---
 
-<Base title="Interests" description="Photos and other things I'm into outside of work.">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-24">
-    <p class="font-mono text-xs lowercase text-muted">coming soon</p>
-    <h1 class="mt-4 text-4xl sm:text-5xl font-medium tracking-tight text-ink">Interests</h1>
-    <p class="mt-4 max-w-xl text-lg text-muted">Photos and other things I'm into outside of work.</p>
-  </section>
+<Base title="Interests" description="Music, photos and other things I'm into outside of work.">
+  <header class="max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-20">
+    <h1 class="text-4xl sm:text-5xl font-medium tracking-tight text-ink">Interests</h1>
+    <p class="mt-4 max-w-xl text-lg text-muted">Music, photos and other things I'm into outside of work.</p>
+  </header>
+
+  <Section id="listening" index={1} label="currently listening">
+    <Listening />
+  </Section>
+
+  <Section id="photos" index={2} label="photos">
+    <p class="font-mono text-sm text-muted lowercase">coming soon</p>
+  </Section>
 </Base>

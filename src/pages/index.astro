@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import Listening from "../components/Listening.astro";
 import ProjectRows from "../components/ProjectRows.astro";
 import Section from "../components/Section.astro";
 import { getSortedProjects } from "../lib/content";
@@ -59,11 +58,7 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
     </p>
   </Section>
 
-  <Section id="listening" index={2} label="currently listening">
-    <Listening />
-  </Section>
-
-  <Section id="experience" index={3} label="experience">
+  <Section id="experience" index={2} label="experience">
     {EXPERIENCE.length === 0 && EDUCATION.length === 0 && SKILLS.length === 0 && <p class="text-muted">Details coming soon.</p>}
 
     {
@@ -124,7 +119,7 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
     }
   </Section>
 
-  <Section id="projects" index={4} label="projects">
+  <Section id="projects" index={3} label="projects">
     {projects.length > 0 ? <ProjectRows projects={projects} /> : <p class="text-muted">No projects yet.</p>}
   </Section>
 </Base>
