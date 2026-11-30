@@ -130,5 +130,5 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
   const canvas = document.querySelector<HTMLCanvasElement>("[data-hero-field]");
   const slot = document.querySelector<HTMLElement>("[data-face-slot]");
   const match = document.querySelector<HTMLElement>("[data-hero-text]") ?? undefined;
-  if (canvas) startHero(canvas, slot ? { face: { src: "/images/face.png", slot, match } } : {});
+  if (canvas) startHero(canvas, slot ? { face: { src: "/images/face.png", catSrc: "/images/cattama.png", slot, match } } : {});
 </script>
