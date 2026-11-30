@@ -12,7 +12,9 @@
  * design), lighter than it in light mode and darker in dark mode, so each theme has its
  * own table that keeps the faces positive images: light dots where a face is lit, dark
  * dots where it's in shadow.
- *   - Brayden: public/images/face.png, built by scripts/portrait/face.py --head.
+ *   - Brayden: public/images/face.png, built by scripts/portrait/face.py --head; and
+ *     face-open.png, the same with his eyes open (eyes taken from a second photo, then
+ *     --open-eyes), shown until Cattama appears.
  *   - Cattama: public/images/cattama.png, built from a front-on reference; half Brayden's
  *     head height.
  *
@@ -59,6 +61,9 @@ interface Options {
   /** Portrait map URLs and the element whose box the heads are fitted into. */
   face?: {
     src: string;
+    /** Brayden with his eyes open (same size and outline as `src`), shown until Cattama
+     * appears; when he starts sliding out, Brayden's eyes close (switches to `src`). */
+    openSrc?: string;
     catSrc?: string;
     slot: HTMLElement;
     /** On wide screens Brayden's head is at most FACE_SCALE × this element's height (the
@@ -191,6 +196,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const meMap = face ? await loadImage(face.src) : null;
+  const openMap = face?.openSrc ? await loadImage(face.openSrc) : null;
   let catMap: HTMLImageElement | null = null;
 
   const root = document.documentElement;
@@ -209,6 +215,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   let swayFrom = Infinity; // when the sway starts ramping in
 
   const meCodes = meMap ? readCodes(meMap, 30) : null;
+  const openCodes = openMap && meMap && openMap.width === meMap.width && openMap.height === meMap.height ? readCodes(openMap, 30) : null;
   const me: Head | null =
     meMap && meCodes
       ? { codes: meCodes, mw: meMap.width, mh: meMap.height, lit: ME_LIT, shaded: ME_SHADED, x0: 0, y0: 0, fw: 0, fh: 0, top: headTop(meCodes, meMap.width, meMap.height) }
@@ -507,7 +514,12 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     headMask.fill(0);
     headValue.fill(0);
     if (cat && catIn) stamp(cat, headMask, headValue, sway * 1.15 * Math.sin(ts * 2.4 + 1.3));
-    if (me && me.fh) stamp(me, headMask, headValue, sway * Math.sin(ts * 1.9)); // in front
+    if (me && me.fh) {
+      // Eyes open until Cattama shows up (or straight away if he's already there).
+      const eyesOpen = !showCat || (revealAt !== null && now < revealAt);
+      me.codes = eyesOpen && openCodes ? openCodes : meCodes!;
+      stamp(me, headMask, headValue, sway * Math.sin(ts * 1.9)); // in front
+    }
     drawLabels(now);
     const label = dark ? LABEL_SHADED : LABEL_LIT;
 

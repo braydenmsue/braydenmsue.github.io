@@ -6,7 +6,7 @@ which is git-ignored; only the final 2-3 KB map is published.
   mkdir -p scripts/portrait/work
   swift scripts/portrait/cutout.swift <photo> scripts/portrait/work/cutout.png      # on-device background removal
   swift scripts/portrait/landmarks.swift <photo> > scripts/portrait/work/landmarks.json  # on-device face landmarks
-  python3 -I scripts/portrait/face.py scripts/portrait/work/cutout.png scripts/portrait/work [--head]
+  python3 -I scripts/portrait/face.py scripts/portrait/work/cutout.png scripts/portrait/work [--head] [--open-eyes]
   cp scripts/portrait/work/face.png public/images/face.png
 
 It also writes preview PNGs (face-sheet.png etc.) to the work folder.
@@ -27,6 +27,9 @@ from PIL import Image, ImageDraw, ImageFilter
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 # Default: head, neck and shirt (a bust). Pass --head to cut along the jawline instead.
 HEAD_ONLY = "--head" in sys.argv[3:]
+# Draw the eyes open: an outline with a light eye and a dark iris, instead of a solid line.
+# (Used for the eyes-open portrait shown before the Cattama reveal.)
+OPEN_EYES = "--open-eyes" in sys.argv[3:]
 out.mkdir(exist_ok=True)
 lm = json.load(open(src.parent / "landmarks.json"))
 
@@ -86,6 +89,18 @@ tone = np.asarray(Image.fromarray((tone * 100).astype(np.uint8)).filter(ImageFil
 # big dots, so they get their own lighter "soft shadow" tone (3, stored as code 8).
 below_nose = np.arange(h)[:, None] > max(y for _, y in to_work(lm["nose"]))
 tone = np.where(below_nose & (tone >= 1), 7, tone)  # +1 when encoded -> code 8
+if OPEN_EYES:
+    # Open eyes bring the shadows under them into view, which read as heavy bags once
+    # dotted; clear the mid-tone shading in a band just below each eye.
+    bags = Image.new("L", (w, h), 0)
+    for eye in ("leftEye", "rightEye"):
+        pts = to_work(lm[eye])
+        x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts)
+        yb = max(y for _, y in pts)
+        eh = yb - min(y for _, y in pts)
+        pad = (x1 - x0) * 0.15
+        ImageDraw.Draw(bags).ellipse((x0 - pad, yb - eh * 0.5, x1 + pad, yb + eh * 2.2), fill=255)
+    tone = np.where((np.asarray(bags, np.uint8) > 0) & (tone == 1), 0, tone)
 
 # --- Hair: dark and either above the brows or outside the jawline -------------------
 brow_top = min(y for _, y in to_work(lm["leftEyebrow"] + lm["rightEyebrow"]))
@@ -109,20 +124,39 @@ lines = Image.new("L", (w, h), 0)
 d = ImageDraw.Draw(lines)
 for brow in ("leftEyebrow", "rightEyebrow"):
     d.polygon(to_work(lm[brow]), fill=255)
+eye_white = Image.new("L", (w, h), 0)
+iris = Image.new("L", (w, h), 0)
 for eye in ("leftEye", "rightEye"):
-    d.polygon(to_work(lm[eye]), fill=255, outline=255, width=5)
+    pts = to_work(lm[eye])
+    if OPEN_EYES:
+        # Slightly taller than in the photo (a squint, to suit the smile), with a thin outline: at the portrait's size an eye is only
+        # a few dots tall, and a thick outline leaves no room for the light and the iris.
+        ex = sum(x for x, _ in pts) / len(pts)
+        ey = sum(y for _, y in pts) / len(pts)
+        pts = [(x, ey + (y - ey) * 1.05) for x, y in pts]
+        eh = max(y for _, y in pts) - min(y for _, y in pts)
+        ImageDraw.Draw(eye_white).polygon(pts, fill=255)
+        d.polygon(pts, outline=255, width=3)
+        r_iris = eh * 0.5
+        ImageDraw.Draw(iris).ellipse((ex - r_iris, ey - r_iris, ex + r_iris, ey + r_iris), fill=255)
+    else:
+        d.polygon(pts, fill=255, outline=255, width=5)
 nose = to_work(lm["nose"])  # down the left side, under the tip, up the right side
 d.line(nose[1:], fill=255, width=9, joint="curve")
 outer = to_work(lm["outerLips"])
 corner_l, corner_r = outer[-1], outer[7]
 d.line([corner_l] + to_work(lm["innerLips"][:3]) + [corner_r], fill=255, width=9, joint="curve")
 feature = np.asarray(lines, np.uint8) > 0
+eye_white = np.asarray(eye_white, np.uint8) > 0
+iris = (np.asarray(iris, np.uint8) > 0) & eye_white
 
 # --- Encode ------------------------------------------------------------------------
 code = np.where(inside, tone + 1, 0)  # tone 7 -> code 8 (soft shadow)
 code = np.where(face_edge, 4, code)
 code = np.where(hair, 5, code)
 code = np.where(hair_edge, 6, code)
+code = np.where(eye_white & inside, 1, code)  # open eyes: light, with a dark iris
+code = np.where(iris & inside, 3, code)
 code = np.where(feature & inside, 7, code)
 box = Image.fromarray(inside.astype(np.uint8) * 255).getbbox()
 code_img = Image.fromarray((code * 30).astype(np.uint8)).crop(box)
