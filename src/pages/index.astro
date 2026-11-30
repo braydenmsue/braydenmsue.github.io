@@ -54,6 +54,9 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
     <div class="max-w-2xl space-y-4 text-lg leading-relaxed">
       {ABOUT.map((paragraph) => <p>{paragraph}</p>)}
     </div>
+    <p class="mt-8 font-mono text-sm lowercase">
+      <a href="/interests/" class:list={[link, "text-accent"]}>dive deeper →</a>
+    </p>
   </Section>
 
   <Section id="listening" index={2} label="currently listening">

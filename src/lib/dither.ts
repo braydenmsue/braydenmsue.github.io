@@ -1,6 +1,5 @@
 /**
- * Ordered (Bayer) dithering on a <canvas>: used by the homepage hero (hero.ts) and meant
- * for the lab tools too (e.g. dithering a webcam feed).
+ * Ordered (Bayer) dithering on a <canvas>, used by the homepage hero (hero.ts).
  *
  * A field function gives a brightness between 0 and 1 for every cell; a cell is drawn
  * as a dot when its brightness beats the matching entry of an 8×8 Bayer matrix. The
