@@ -26,6 +26,14 @@
  * there, swaying. Coming back with the Back button restores the page from the browser's
  * cache without re-running scripts, so `pageshow` triggers the reveal in that case.
  *
+ * Sunglasses: clicking (or tapping) a face makes it nod; on the third nod a pair of
+ * white-framed wraparound sport sunglasses drops on, and stays on (further clicks just
+ * nod). With Cattama there, the two faces are one button: either nods both. On every
+ * seventh nod a disco ball drops in on a string behind the heads, spinning, with beams of
+ * light sweeping out from it across the field, for six seconds before it's pulled back up
+ * (see discoAt). Each head has its own pair,
+ * drawn into its map (see makeGlasses), so they sway with the head.
+ *
  * Motion: the field resolves in on load and the face emerges just after, then sways
  * gently (more once Cattama is there) and, while his eyes are open, blinks. The pointer
  * brings out the faces (and brightens the waves) around it. With reduced motion on, it
@@ -37,16 +45,41 @@ import { CATTAMA, ME, type Word } from "./labels";
 
 export const UNLOCKED = "cattama-unlocked";
 const REVEALED = "cattama-revealed";
+// Nods so far (Brayden's, or the pair's), so the sunglasses and disco ball survive going to
+// another page and back. Session-only like the Cattama flags.
+const NODS = "hero-nods";
 
-//                    out  skin  mid   dark  edge  hair  hairEdge  line  softShadow
-const ME_LIT = [0, 0.55, 0.18, 0.02, 0.7, 0.12, 0.5, 0.0, 0.34]; // light dots
-const ME_SHADED = [0, 0.1, 0.55, 0.95, 0.6, 0.55, 0.6, 0.85, 0.3]; // dark dots
+// Codes 12–14 are the sunglasses (both heads): white frame, dark lens, glint.
+const GLASSES_LIT = [0.95, 0.03, 0.7];
+const GLASSES_SHADED = [0.02, 0.95, 0.3];
+//                    out  skin  mid   dark  edge  hair  hairEdge  line  softShadow  (9–11 unused)
+const ME_LIT = [0, 0.55, 0.18, 0.02, 0.7, 0.12, 0.5, 0.0, 0.34, 0, 0, 0, ...GLASSES_LIT]; // light dots
+const ME_SHADED = [0, 0.1, 0.55, 0.95, 0.6, 0.55, 0.6, 0.85, 0.3, 0, 0, 0, ...GLASSES_SHADED]; // dark dots
 // Cattama, shaded like Brayden: white fur like skin, black fur like hair (light fill,
 // denser edge). Codes: 1 white fur, 2 mid, 3 black fur, 4 head edge, 6 fur edge,
 // 9 whisker, 10 iris, 11 pupil.
 //                     0  1     2     3     4    5  6    7  8  9     10    11
-const CAT_LIT = [0, 0.55, 0.18, 0.12, 0.7, 0, 0.5, 0, 0, 0.6, 0.3, 0.02];
-const CAT_SHADED = [0, 0.1, 0.55, 0.55, 0.6, 0, 0.6, 0, 0, 0.12, 0.75, 0.95];
+const CAT_LIT = [0, 0.55, 0.18, 0.12, 0.7, 0, 0.5, 0, 0, 0.6, 0.3, 0.02, ...GLASSES_LIT];
+const CAT_SHADED = [0, 0.1, 0.55, 0.55, 0.6, 0, 0.6, 0, 0, 0.12, 0.75, 0.95, ...GLASSES_SHADED];
+
+// Where the sunglasses sit on each map, in map pixels (found from the eyes in the maps):
+// each lens's left and right edge, the top of the frame, how deep the lenses are, and the
+// frame's thickness on top and around the lenses (thicker on Brayden's map, which has
+// about two pixels per dot; Cattama's has under one).
+const ME_GLASSES: GlassesSpec = { lenses: [[24, 77], [83, 133]], top: 118, depth: 25, bar: 3.5, rim: 3 };
+const CAT_GLASSES: GlassesSpec = { lenses: [[10, 28], [33, 51]], top: 31, depth: 12, bar: 1.5, rim: 1 };
+const GLASSES_MS = 380; // dropping on
+const NOD_MS = 520;
+const DISCO_NODS = 7; // the disco ball drops on every seventh nod
+const DISCO_DROP_MS = 1100;
+const DISCO_HOLD_MS = 6000; // how long it stays down
+const DISCO_RISE_MS = 900; // pulled back up
+const DISCO_BEAMS_MS = 600; // beams fade in once it's down, and out as it leaves
+const DISCO_MS = DISCO_DROP_MS + DISCO_HOLD_MS + DISCO_RISE_MS;
+// A nod squashes the head towards a pivot in the neck, NOD_PIVOT head-heights below the
+// chin, by NOD_DEPTH: the whole face dips, the top of the head most.
+const NOD_DEPTH = 0.08;
+const NOD_PIVOT = 0.35;
 
 const CAT_SCALE = 0.5; // Cattama's head height ÷ Brayden's
 const CAT_HEAD_ROWS = 60 / 65; // share of his map that is head (his whiskers reach lower)
@@ -76,6 +109,72 @@ interface Options {
   };
 }
 
+interface GlassesSpec {
+  lenses: [number, number][];
+  top: number;
+  depth: number;
+  bar: number;
+  rim: number;
+}
+
+/** Wraparound sport sunglasses as an overlay for a map (0 = none, else codes 12–14): a
+ * straight, level brow line whose frame rounds down at each lens's ends, joined by a bridge;
+ * lenses that are shallow at the nose, deepest just outside the middle, and wrap round to
+ * the side of the head, with a diagonal glint across each. */
+function makeGlasses(mw: number, mh: number, g: GlassesSpec) {
+  const out = new Uint8Array(mw * mh);
+  const [FRAME, LENS, GLINT] = [12, 13, 14];
+  const set = (u: number, v: number, c: number) => {
+    if (u >= 0 && v >= 0 && u < mw && v < mh) out[v * mw + u] = c;
+  };
+  const ROUND = 0.35; // how far a lens's top corners drop, as a share of its depth
+  g.lenses.forEach(([xa, xb], k) => {
+    const w = xb - xa;
+    const innerLeft = k > 0; // the right-hand lens has the nose on its left
+    const bottom = (u: number) => {
+      const t = innerLeft ? (u - xa) / w : (xb - u) / w; // 0 at the nose, 1 at the temple
+      return g.top + g.depth * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+    };
+    // The top edge: level across the middle, rounding down into the ends.
+    const topAt = (u: number) => g.top + ROUND * g.depth * Math.pow(Math.abs((2 * (u - xa)) / w - 1), 2.2);
+    const inside = (u: number, v: number) => u >= xa && u <= xb && v >= topAt(u) && v <= bottom(u);
+    for (let v = g.top; v <= g.top + g.depth + 1; v++) {
+      for (let u = xa; u <= xb; u++) {
+        if (!inside(u, v)) continue;
+        // Frame: within `bar` of the top edge, or `rim` of the other edges.
+        let rim = v < topAt(u) + g.bar;
+        for (let d = 1; d <= g.rim && !rim; d++) rim = !inside(u - d, v) || !inside(u + d, v) || !inside(u, v + d);
+        if (rim) {
+          set(u, v, FRAME);
+          continue;
+        }
+        // Glint: a slanted band across the upper half, nearer the nose.
+        const along = (innerLeft ? u - xa : xb - u) / w + ((v - g.top) / g.depth) * 0.55;
+        set(u, v, along > 0.28 && along < 0.28 + Math.max(0.13, 2.5 / w) ? GLINT : LENS);
+      }
+    }
+  });
+  // The bridge, level with the brow line, a little below its top so it meets the rounded
+  // inner corners.
+  const bridgeTop = Math.round(g.top + ROUND * g.depth * 0.35);
+  for (let i = 0; i + 1 < g.lenses.length; i++)
+    for (let u = g.lenses[i][1] - g.rim; u <= g.lenses[i + 1][0] + g.rim; u++)
+      for (let v = bridgeTop; v < bridgeTop + g.bar; v++) if (!out[v * mw + u] || out[v * mw + u] !== LENS) set(u, v, FRAME);
+  return out;
+}
+
+/** A head's sunglasses: the overlay, whether they're on, and when that last changed. */
+interface Glasses {
+  map: Uint8Array;
+  on: boolean;
+  at: number;
+  /** Map rows the overlay is lifted by when fully off (clear of the head's top). */
+  lift: number;
+  /** When the last nod started, and how many nods so far (the third puts the glasses on). */
+  nodAt: number;
+  nods: number;
+}
+
 /** A portrait placed in the grid. Positions are in cells; the map is sampled per frame
  * (so it can be rotated), nearest neighbour. */
 interface Head {
@@ -90,6 +189,11 @@ interface Head {
   fh: number;
   /** First map row that's part of the head itself (not whiskers), as a share of the map. */
   top: number;
+  glasses?: Glasses;
+  /** Glasses overlay offset this frame, in map rows (negative = lifted). */
+  shift?: number;
+  /** Nod this frame, 0–1: the head tips forward by squashing towards its chin. */
+  nod?: number;
 }
 
 /** Share of the map above the head's first row (ignoring `skip` codes, e.g. whiskers). */
@@ -225,9 +329,29 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
 
   const meCodes = meMap ? readCodes(meMap, 30) : null;
   const openCodes = openMap && meMap && openMap.width === meMap.width && openMap.height === meMap.height ? readCodes(openMap, 30) : null;
+  const glassesFor = (mw: number, mh: number, spec: GlassesSpec): Glasses => ({
+    map: makeGlasses(mw, mh, spec),
+    on: false,
+    at: -Infinity,
+    nodAt: -Infinity,
+    nods: 0,
+    lift: spec.top + spec.depth + 2,
+  });
   const me: Head | null =
     meMap && meCodes
-      ? { codes: meCodes, mw: meMap.width, mh: meMap.height, lit: ME_LIT, shaded: ME_SHADED, x0: 0, y0: 0, fw: 0, fh: 0, top: headTop(meCodes, meMap.width, meMap.height) }
+      ? {
+          codes: meCodes,
+          mw: meMap.width,
+          mh: meMap.height,
+          lit: ME_LIT,
+          shaded: ME_SHADED,
+          x0: 0,
+          y0: 0,
+          fw: 0,
+          fh: 0,
+          top: headTop(meCodes, meMap.width, meMap.height),
+          glasses: glassesFor(meMap.width, meMap.height, ME_GLASSES),
+        }
       : null;
   let cat: Head | null = null;
   let catHome = 0; // Cattama's resting x0, and where he starts (behind Brayden)
@@ -236,6 +360,9 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   // Per-cell data, rebuilt on resize (halo) and every frame (heads).
   let headValue = new Float32Array(0);
   let headMask = new Float32Array(0);
+  let headOwner = new Uint8Array(0); // 1 = Brayden, 2 = Cattama, per cell, for clicks
+  let discoAt: number | null = null; // when the disco ball started dropping
+  let letterCellsNow = 0; // label letter height, so the ball can hang above the labels
   let haloMe = new Float32Array(0);
   let haloCat = new Float32Array(0);
 
@@ -320,6 +447,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     image = ctx.createImageData(w, h);
     headValue = new Float32Array(w * h);
     headMask = new Float32Array(w * h);
+    headOwner = new Uint8Array(w * h);
     haloMe = new Float32Array(w * h);
     haloCat = new Float32Array(w * h);
     labelMask = new Uint8Array(w * h);
@@ -379,6 +507,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     // and the handwriting stops reading as letters), over a halo of quieter waves.
     if (cat) {
       const letterCells = Math.min(16, Math.max(12, Math.round(fh * 0.12)));
+      letterCellsNow = letterCells;
       // CATTAMA is wider than his head; keep it from reaching back over Brayden's.
       placed = [placeWord(ME, me, me.x0, letterCells), placeWord(CATTAMA, cat, catHome, letterCells, me.x0 + me.fw + 1, true)];
       haloWords = placed.map((word) => {
@@ -413,7 +542,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
 
   /** Rasterise a head into the grid, rotated by `angle` (radians) about its bottom centre.
    * Writes 1s into `mask` and, if given, the theme's value for each cell into `value`. */
-  function stamp(head: Head, mask: Float32Array, value: Float32Array | null, angle: number) {
+  function stamp(head: Head, mask: Float32Array, value: Float32Array | null, angle: number, owner = 0) {
     const { width: w, height: h } = canvas;
     const table = dark ? head.shaded : head.lit;
     const px = head.x0 + head.fw / 2;
@@ -432,14 +561,22 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
         const dx = x + 0.5 - px;
         const dy = y + 0.5 - py;
         const sx = cos * dx + sin * dy + px;
-        const sy = -sin * dx + cos * dy + py;
+        // A nod tips the head forward: rows squash down towards the neck, so the face dips.
+        const ny = py + NOD_PIVOT * head.fh;
+        const sy = ny - (ny - (-sin * dx + cos * dy + py)) / (1 - NOD_DEPTH * (head.nod ?? 0));
         const u = Math.floor((sx - head.x0) * su);
         const v = Math.floor((sy - head.y0) * sv);
         if (u < 0 || v < 0 || u >= head.mw || v >= head.mh) continue;
-        const code = head.codes[v * head.mw + u];
+        let code = head.codes[v * head.mw + u];
         if (!code) continue;
+        if (head.glasses && head.shift !== undefined) {
+          const gv = v - Math.round(head.shift);
+          const g = gv >= 0 && gv < head.mh ? head.glasses.map[gv * head.mw + u] : 0;
+          if (g) code = g;
+        }
         const i = y * w + x;
         mask[i] = 1;
+        if (owner) headOwner[i] = owner;
         if (value) value[i] = table[code] ?? 0;
       }
     }
@@ -454,6 +591,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     if (!img) return;
     catMap = img;
     const catCodes = readCodes(catMap, 20);
+    const catGlasses = glassesFor(catMap.width, catMap.height, CAT_GLASSES);
     cat = {
       codes: catCodes,
       mw: catMap.width,
@@ -465,7 +603,14 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
       fw: 0,
       fh: 0,
       top: headTop(catCodes, catMap.width, catMap.height, [9]), // his ears, not the whiskers above them
+      glasses: catGlasses,
     };
+    // He arrives already caught up with Brayden: same nod count, and his sunglasses on if
+    // Brayden's are.
+    if (me?.glasses) {
+      catGlasses.nods = me.glasses.nods;
+      catGlasses.on = me.glasses.on;
+    }
     showCat = true;
     labelsOn = true;
     layout();
@@ -494,6 +639,19 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     const c1 = 1.4;
     const q = p - 1;
     return 1 + (c1 + 1) * q * q * q + c1 * q * q;
+  };
+
+  /** Where a head's glasses are this frame: 0 = on, -lift = off, dropping on with a small
+   * bounce. */
+  /** The nod's tilt over its course (0–1 in, 0–1 out): down quickly, back up slower. */
+  const nodCurve = (q: number) => Math.sin(Math.PI * Math.pow(q, 0.7));
+
+  const glassesShift = (head: Head, now: number) => {
+    const g = head.glasses;
+    if (!g) return undefined;
+    if (!g.on) return -g.lift;
+    const p = reducedMotion ? 1 : Math.min(1, Math.max(0, (now - g.at) / GLASSES_MS));
+    return -g.lift * (1 - easeOutBack(p));
   };
 
   const draw = (now: number) => {
@@ -525,17 +683,107 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
 
     headMask.fill(0);
     headValue.fill(0);
-    if (cat && catIn) stamp(cat, headMask, headValue, sway * 1.15 * Math.sin(ts * 2.4 + 1.3));
+    headOwner.fill(0);
+    for (const head of [me, cat]) {
+      if (!head) continue;
+      head.shift = glassesShift(head, now);
+      // The nod: down quickly, back up a little slower.
+      const q = head.glasses && !reducedMotion ? (now - head.glasses.nodAt) / NOD_MS : 1;
+      head.nod = q >= 0 && q < 1 ? nodCurve(q) : 0;
+    }
+    if (cat && catIn) stamp(cat, headMask, headValue, sway * 1.15 * Math.sin(ts * 2.4 + 1.3), 2);
     if (me && me.fh) {
       // Eyes open until Cattama shows up (or straight away if he's already there).
       const eyesOpen = !showCat || (revealAt !== null && now < revealAt);
       if (now > blinkAt + BLINK_MS) nextBlink(now);
       const blinking = !reducedMotion && now >= blinkAt;
       me.codes = eyesOpen && !blinking && openCodes ? openCodes : meCodes!;
-      stamp(me, headMask, headValue, sway * Math.sin(ts * 1.9)); // in front
+      stamp(me, headMask, headValue, sway * Math.sin(ts * 1.9), 1); // in front
     }
     drawLabels(now);
     const label = dark ? LABEL_SHADED : LABEL_LIT;
+
+    // The disco ball: hangs on a string from the top of the hero, centred over the heads,
+    // just above their labels (or their heads), drawn behind them. It drops in with a
+    // bounce, spins (its mirror tiles slide round), and once down sends beams sweeping
+    // round the field and the odd sparkle; after DISCO_HOLD_MS it's pulled back up. Values
+    // here are brightness, flipped in dark mode.
+    const lum = (v: number) => (dark ? 1 - v : v);
+    let ball: { x: number; y: number; r: number; spin: number; beams: number } | null = null;
+    if (discoAt !== null && now - discoAt >= DISCO_MS) discoAt = null;
+    if (discoAt !== null && me && me.fh) {
+      const since = now - discoAt;
+      const r = Math.max(8, Math.round(me.fh * 0.2));
+      const right = showCat && cat ? cat.x0 + cat.fw : me.x0 + me.fw;
+      const headTopY = me.y0 + me.top * me.fh;
+      const restY = Math.max(r + 2, headTopY - (labelsOn ? letterCellsNow * 1.7 : 0) - r * 0.65);
+      const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+      const p = reducedMotion ? 1 : clamp01(since / DISCO_DROP_MS);
+      // Ease out with a bounce at the end of the string…
+      let down = p < 0.7 ? Math.pow(p / 0.7, 2) : 1 + Math.sin(((p - 0.7) / 0.3) * Math.PI) * 0.08 * (1 - (p - 0.7) / 0.3);
+      // …and back up, speeding up as it goes.
+      const up = reducedMotion ? 0 : clamp01((since - DISCO_DROP_MS - DISCO_HOLD_MS) / DISCO_RISE_MS);
+      if (up > 0) down = 1 - up * up;
+      const beamsIn = clamp01((since - DISCO_DROP_MS) / DISCO_BEAMS_MS);
+      const beamsOut = clamp01((DISCO_DROP_MS + DISCO_HOLD_MS - since) / DISCO_BEAMS_MS + 1);
+      ball = {
+        x: (me.x0 + right) / 2 + r, // a little right of centre
+        y: -r - 2 + (restY + r + 2) * down,
+        r,
+        spin: reducedMotion ? 0 : ts * 1.08,
+        beams: reducedMotion ? 1 : Math.min(beamsIn, beamsOut),
+      };
+    }
+    const BEAMS = 7;
+    const beamTurn = ball ? ts * 0.35 : 0;
+    const sparkleSeed = Math.floor(ts * 8);
+    const hash = (a: number, b: number, c: number) => {
+      const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    /** Disco brightness at a cell: the ball (opaque, null outside it), else extra light. */
+    const discoBall = (x: number, y: number) => {
+      if (!ball) return null;
+      const dx = x + 0.5 - ball.x;
+      const dy = y + 0.5 - ball.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > ball.r * ball.r) {
+        // The string.
+        if (Math.abs(dx) < 0.6 && dy < 0) return lum(0.5);
+        return null;
+      }
+      const nx = dx / ball.r;
+      const ny = dy / ball.r;
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      if (nx * nx + ny * ny > 0.86) return lum(0.08); // rim
+      // Mirror tiles: a grid in longitude (turning with the spin) and latitude.
+      const TILE = 0.32;
+      const lon = Math.atan2(nx, nz) + ball.spin;
+      const lat = Math.asin(ny);
+      const ti = Math.floor(lon / TILE);
+      const tj = Math.floor(lat / TILE);
+      const fu = lon / TILE - ti;
+      const fv = lat / TILE - tj;
+      if (fu < 0.16 || fv < 0.16) return lum(0.1); // grout
+      // Each tile catches the light differently, flickering as it turns; brighter up and to the left.
+      const shade = 0.3 + 0.4 * hash(ti, tj, 0) + 0.45 * Math.max(0, -nx * 0.5 - ny * 0.6 + nz * 0.4);
+      const glint = hash(ti, tj, sparkleSeed) > 0.88 ? 0.5 : 0;
+      return lum(Math.min(1, shade + glint));
+    };
+    const discoLight = (x: number, y: number) => {
+      if (!ball || ball.beams <= 0) return 0;
+      const dx = x + 0.5 - ball.x;
+      const dy = y + 0.5 - ball.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < ball.r) return 0;
+      let a = Math.atan2(dy, dx) - beamTurn;
+      a = ((a % ((2 * Math.PI) / BEAMS)) + (2 * Math.PI) / BEAMS) % ((2 * Math.PI) / BEAMS) - Math.PI / BEAMS;
+      const across = Math.abs(dist * Math.sin(a)); // cells from the beam's centre line
+      const width = 2 + dist * 0.07; // a narrow cone
+      const beam = across < width ? Math.min(1, 1.6 * (1 - across / width)) * Math.exp(-dist / (ball.r * 9)) : 0;
+      const sparkle = hash(x, y, sparkleSeed) > 0.9985 ? 1 : 0;
+      return ball.beams * Math.max(beam, sparkle);
+    };
 
     ditherInto(image, rgb, (x, y) => {
       const i = y * w + x;
@@ -556,7 +804,16 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
       // Waves, quieter in a halo around the heads so the silhouettes read.
       let halo = Math.max(haloMe[i], haloCat[i] * catIn);
       for (let k = 0; k < haloWords.length; k++) halo = Math.max(halo, haloWords[k][i] * (wordIn[k] ?? 0));
-      const field = wave01 * (0.15 + 0.75 * ramp) * (1 - 0.85 * halo) + 0.55 * bloom * (1 - headMask[i]);
+      let field = wave01 * (0.15 + 0.75 * ramp) * (1 - 0.85 * halo) + 0.55 * bloom * (1 - headMask[i]);
+      if (ball) {
+        // Behind the heads: the ball covers the field, the beams light it up.
+        const b = discoBall(x, y);
+        if (b !== null) field = b;
+        else {
+          const light = discoLight(x, y);
+          if (light) field = dark ? field * (1 - light) : field + (1 - field) * light;
+        }
+      }
       if (!headMask[i]) return field * fieldIn;
 
       // Inside a head: mostly the portrait, a touch of the waves so it moves with them.
@@ -611,6 +868,75 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     readTheme();
     draw(performance.now());
   }).observe(root, { attributes: true, attributeFilter: ["class"] });
+
+  // Sunglasses: click a face to put its pair on or take it off. The faces are drawn on the
+  // canvas, so clicks on the hero are matched to the head drawn in that cell (or one
+  // next to it). Links and buttons in the hero keep their clicks.
+  const headAt = (e: MouseEvent) => {
+    if ((e.target as Element | null)?.closest("a, button")) return null;
+    const rect = canvas.getBoundingClientRect();
+    const cx = Math.floor((e.clientX - rect.left) / cell);
+    const cy = Math.floor((e.clientY - rect.top) / cell);
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = cx + dx;
+      const y = cy + dy;
+      if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
+      const owner = headOwner[y * canvas.width + x];
+      if (owner === 1) return me;
+      if (owner === 2) return cat;
+    }
+    return null;
+  };
+  // Once the ball's down, the hero's colours start shifting (CSS: .disco-bg in global.css).
+  // The colours fade in once it's down and back out as it leaves; reduced motion gets no
+  // animation frames, so it's redrawn when it should be gone.
+  const discoColours = (delay: number) => {
+    setTimeout(() => host.setAttribute("data-disco", ""), delay);
+    setTimeout(() => host.removeAttribute("data-disco"), DISCO_DROP_MS + DISCO_HOLD_MS);
+    setTimeout(play, DISCO_MS + 50);
+  };
+
+  host.addEventListener("click", (e) => {
+    const clicked = headAt(e);
+    if (!clicked?.glasses) return;
+    const now = performance.now();
+    // With Cattama there, the two faces act as one button: a click on either nods both,
+    // and they count their nods together (so they get their sunglasses together).
+    const heads = showCat && cat ? [me!, cat] : [clicked];
+    const nods = Math.max(...heads.map((h) => h.glasses?.nods ?? 0)) + 1;
+    for (const head of heads) {
+      const g = head.glasses;
+      if (!g) continue;
+      // A click mid-nod cancels it and starts a new one, picking up from the head's current
+      // tilt (the matching point on the way down) so it doesn't jump.
+      const tilt = head.nod ?? 0;
+      g.nodAt = now - Math.pow(Math.asin(Math.min(1, tilt)) / Math.PI, 1 / 0.7) * NOD_MS; // inverse of nodCurve's rise
+      g.nods = nods;
+      // Third nod: the glasses drop on as the head reaches the bottom of it, for good.
+      if (nods % DISCO_NODS === 0 && discoAt === null) {
+        discoAt = now;
+        discoColours(reducedMotion ? 0 : DISCO_DROP_MS);
+      }
+      if (nods >= 3 && !g.on) {
+        g.on = true;
+        g.at = now + NOD_MS * 0.3;
+      }
+    }
+    storage.set(NODS, String(nods));
+    play();
+  });
+
+  // Coming back to the page: pick up where the visit left off (sunglasses already on),
+  // without replaying the drop.
+  const savedNods = Number(storage.get(NODS)) || 0;
+  if (me?.glasses && savedNods) {
+    me.glasses.nods = savedNods;
+    me.glasses.on = savedNods >= 3;
+    play();
+  }
+  host.addEventListener("pointermove", (e) => {
+    host.style.cursor = headAt(e) ? "pointer" : "";
+  });
 
   if (!reducedMotion) {
     host.addEventListener("pointermove", (e) => {

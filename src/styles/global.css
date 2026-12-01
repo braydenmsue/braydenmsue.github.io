@@ -147,6 +147,63 @@ html {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Hero disco (src/lib/hero.ts sets data-disco on the hero once the disco ball is down).
+   The background fades into a slowly drifting gradient of cool colours, from the sage
+   through teal and blue to violet,
+   a little darker than the sage and a bit more colourful.
+   The dots take on whatever hue is behind them, keeping their own lightness.
+   --------------------------------------------------------------------------- */
+/* How much darker than the sage. Less in dark mode, where the dots are the darker ones
+   and would vanish into a much darker background. */
+.disco-bg {
+  --disco-darken: 0.07;
+}
+.dark .disco-bg {
+  --disco-darken: 0.02;
+}
+
+.disco-bg {
+  opacity: 0;
+  transition: opacity 2s ease;
+  background: linear-gradient(
+    120deg,
+    oklch(from var(--hero) calc(l - var(--disco-darken)) calc(c * 2) h),
+    oklch(from var(--hero) calc(l - var(--disco-darken)) calc(c * 2) calc(h + 40)),
+    oklch(from var(--hero) calc(l - var(--disco-darken)) calc(c * 2) calc(h + 80)),
+    oklch(from var(--hero) calc(l - var(--disco-darken)) calc(c * 2) calc(h + 115)),
+    oklch(from var(--hero) calc(l - var(--disco-darken)) calc(c * 2) calc(h + 145))
+  );
+  background-size: 400% 400%;
+}
+
+[data-disco] .disco-bg {
+  opacity: 1;
+}
+
+/* Both of these stay on all the time (not just while data-disco is set), so when the disco
+   ends the gradient fades out from wherever it had drifted to, and the dots fade back to
+   sage with it, instead of jumping. With the gradient invisible the dots just take the
+   sage behind them, which is their own colour anyway. */
+[data-hero-field] {
+  mix-blend-mode: luminosity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disco-bg {
+    animation: disco-shift 10.7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes disco-shift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
 /* Code blocks — supplement prose plugin defaults */
 pre {
   overflow-x: auto;
