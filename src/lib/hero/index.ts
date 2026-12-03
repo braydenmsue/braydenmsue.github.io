@@ -549,6 +549,15 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
   layout();
   draw(performance.now());
   play();
+  // Coming back to the page: pick up where the visit left off (sunglasses already on),
+  // without replaying the drop. Left mid-disco? Then that round's over: start again.
+  // Before checkUnlock, since Cattama copies Brayden's sunglasses as he arrives.
+  const savedNods = (Number(storage.get(NODS)) || 0) % DISCO_NODS;
+  if (me?.glasses && savedNods) {
+    me.glasses.nods = savedNods;
+    me.glasses.on = savedNods >= 3;
+    play();
+  }
   checkUnlock(false);
 
   // Back button: the page comes back from the browser's cache without re-running this.
@@ -651,14 +660,6 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     play();
   });
 
-  // Coming back to the page: pick up where the visit left off (sunglasses already on),
-  // without replaying the drop. Left mid-disco? Then that round's over: start again.
-  const savedNods = (Number(storage.get(NODS)) || 0) % DISCO_NODS;
-  if (me?.glasses && savedNods) {
-    me.glasses.nods = savedNods;
-    me.glasses.on = savedNods >= 3;
-    play();
-  }
   host.addEventListener("pointermove", (e) => {
     host.style.cursor = headAt(e) ? "pointer" : "";
   });
