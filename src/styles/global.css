@@ -92,6 +92,12 @@
 
 html {
   scroll-behavior: smooth;
+  /* Big screens: everything sized in rem (text, spacing, the content column, and so the
+     hero's face) grows in proportion to the window, so the page looks like the 1440×900
+     layout zoomed in: 16px at 1440 wide, up to 32px (2880 wide and up). The height limit
+     (2vh) keeps it from outgrowing the screen on ultrawides. Smaller screens keep the
+     browser's default. The hero's dots grow with it (cellSize() in src/lib/dither.ts). */
+  font-size: clamp(1rem, min(1.1111vw, 2vh), 2rem);
 }
 
 /* Base.astro adds this for one frame while switching theme, so every colour

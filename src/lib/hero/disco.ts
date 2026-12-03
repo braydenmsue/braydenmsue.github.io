@@ -14,19 +14,42 @@ export interface Ball {
 }
 
 const BEAMS = 7;
+const SPARKLE_RATE = 8; // new sparkles per second
+
+// The beams' sparkles only change SPARKLE_RATE times a second, so the per-cell pattern is
+// kept between frames rather than hashed for every cell every frame.
+let sparkles = { seed: NaN, w: 0, h: 0, cells: new Uint8Array(0) };
+function sparklesFor(seed: number, w: number, h: number) {
+  if (sparkles.seed !== seed || sparkles.w !== w || sparkles.h !== h) {
+    const cells = sparkles.cells.length === w * h ? sparkles.cells : new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells[y * w + x] = hash(x, y, seed) > 0.9985 ? 1 : 0;
+    sparkles = { seed, w, h, cells };
+  }
+  return sparkles.cells;
+}
 
 const hash = (a: number, b: number, c: number) => {
   const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return n - Math.floor(n);
 };
 
-/** Shaders for one frame at time `ts` (seconds). Values are brightness, flipped in dark mode.
+/** Shaders for one frame at time `ts` (seconds), for a w×h grid. Values are brightness,
+ * flipped in dark mode.
  *  - `ball(x, y)`: the ball and its string (opaque), or null outside them.
  *  - `light(x, y)`: how much the beams and sparkles light a cell, 0–1. */
-export function discoShaders(ball: Ball, dark: boolean, ts: number) {
+export function discoShaders(ball: Ball, dark: boolean, ts: number, w: number, h: number) {
   const lum = (v: number) => (dark ? 1 - v : v);
-  const beamTurn = ts * 0.35;
-  const sparkleSeed = Math.floor(ts * 8);
+  const sparkleSeed = Math.floor(ts * SPARKLE_RATE);
+  const sparkle = ball.beams > 0 ? sparklesFor(sparkleSeed, w, h) : null;
+  // Each beam's direction this frame, as a unit vector. A cell's distance across the beam
+  // nearest it is then a cross product, with no trigonometry per cell.
+  const beamCos = new Float64Array(BEAMS);
+  const beamSin = new Float64Array(BEAMS);
+  for (let k = 0; k < BEAMS; k++) {
+    const angle = ts * 0.35 + Math.PI / BEAMS + (k * 2 * Math.PI) / BEAMS;
+    beamCos[k] = Math.cos(angle);
+    beamSin[k] = Math.sin(angle);
+  }
 
   const shadeBall = (x: number, y: number) => {
     const dx = x + 0.5 - ball.x;
@@ -57,18 +80,25 @@ export function discoShaders(ball: Ball, dark: boolean, ts: number) {
   };
 
   const light = (x: number, y: number) => {
-    if (ball.beams <= 0) return 0;
+    if (!sparkle) return 0;
     const dx = x + 0.5 - ball.x;
     const dy = y + 0.5 - ball.y;
-    const dist = Math.hypot(dx, dy);
+    const dist = Math.sqrt(dx * dx + dy * dy);
     if (dist < ball.r) return 0;
-    let a = Math.atan2(dy, dx) - beamTurn;
-    a = ((a % ((2 * Math.PI) / BEAMS)) + (2 * Math.PI) / BEAMS) % ((2 * Math.PI) / BEAMS) - Math.PI / BEAMS;
-    const across = Math.abs(dist * Math.sin(a)); // cells from the beam's centre line
+    // The nearest beam is the one pointing most nearly at the cell (largest dot product).
+    let best = 0;
+    let bestDot = -Infinity;
+    for (let k = 0; k < BEAMS; k++) {
+      const dot = dx * beamCos[k] + dy * beamSin[k];
+      if (dot > bestDot) {
+        bestDot = dot;
+        best = k;
+      }
+    }
+    const across = Math.abs(dy * beamCos[best] - dx * beamSin[best]); // cells from the beam's centre line
     const width = 2 + dist * 0.07; // a narrow cone
     const beam = across < width ? Math.min(1, 1.6 * (1 - across / width)) * Math.exp(-dist / (ball.r * 9)) : 0;
-    const sparkle = hash(x, y, sparkleSeed) > 0.9985 ? 1 : 0;
-    return ball.beams * Math.max(beam, sparkle);
+    return ball.beams * Math.max(beam, sparkle[y * w + x]);
   };
 
   return { ball: shadeBall, light };

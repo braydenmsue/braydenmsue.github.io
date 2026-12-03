@@ -35,7 +35,7 @@
  * draws one still frame (with Cattama and the labels if unlocked). Rendering pauses off
  * screen and in hidden tabs.
  */
-import { ditherInto, parseColor } from "../dither";
+import { cellSize, ditherInto, parseColor } from "../dither";
 import { discoShaders, type Ball } from "./disco";
 import { clamp01, easeOutBack } from "./ease";
 import { CAT_GLASSES, glassesFor, glassesShift, ME_GLASSES } from "./glasses";
@@ -69,7 +69,7 @@ const SLIDE_MS = 900;
 const REVEAL_DELAY_MS = 1800; // after load, once Brayden's face has formed
 
 interface Options {
-  /** CSS pixels per dither cell. */
+  /** CSS pixels per dither cell. Defaults to cellSize(), which grows on big screens. */
   cell?: number;
   /** CSS custom property holding the dot colour. */
   colorVar?: string;
@@ -107,9 +107,10 @@ const storage = {
   },
 };
 
-export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar = "--hero-dot", face, music }: Options = {}) {
+export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, colorVar = "--hero-dot", face, music }: Options = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  let cell = fixedCell ?? cellSize(); // re-read in layout(), as the root font size can change
   const meMap = face ? await loadImage(face.src) : null;
   const openMap = face?.openSrc ? await loadImage(face.openSrc) : null;
   let catMap: HTMLImageElement | null = null;
@@ -170,6 +171,11 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   let letterCellsNow = 0; // label letter height, so the ball can hang above the labels
   let haloMe = new Float32Array(0);
   let haloCat = new Float32Array(0);
+  // The waves along each column, row and diagonal this frame, and the left-to-right ramp.
+  let waveX = new Float64Array(0);
+  let waveY = new Float64Array(0);
+  let waveXY = new Float64Array(0);
+  let rampX = new Float64Array(0);
 
   // Labels: "ME" and "CATTAMA" in Brayden's handwriting, drawn as dots in the same grid,
   // just above each head. labelsFrom: when they start drawing in (0 = already drawn).
@@ -192,6 +198,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   };
 
   const layout = () => {
+    cell = fixedCell ?? cellSize();
     const w = Math.max(1, Math.ceil(canvas.clientWidth / cell));
     const h = Math.max(1, Math.ceil(canvas.clientHeight / cell));
     canvas.width = w;
@@ -463,16 +470,29 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
         beams,
       };
     }
-    const shade = ball && discoShaders(ball, dark, ts);
+    const shade = ball && discoShaders(ball, dark, ts, w, h);
+
+    // The waves: three sines, one along the columns, one along the rows and one along the
+    // diagonals, so each is worked out once per column, row or diagonal rather than per cell.
+    if (waveX.length !== w || waveY.length !== h) {
+      waveX = new Float64Array(w);
+      waveY = new Float64Array(h);
+      waveXY = new Float64Array(w + h);
+      rampX = new Float64Array(w);
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        rampX[x] = u * u * (3 - 2 * u); // calm on the left, busy on the right
+      }
+    }
+    for (let x = 0; x < w; x++) waveX[x] = Math.sin(x * 0.045 + t * 0.35);
+    for (let y = 0; y < h; y++) waveY[y] = Math.sin(y * 0.07 - t * 0.25);
+    for (let d = 0; d < w + h; d++) waveXY[d] = Math.sin(d * 0.03 + t * 0.2);
 
     ditherInto(image, rgb, (x, y) => {
       const i = y * w + x;
       if (labelMask[i]) return label * fieldIn;
-      const waves =
-        Math.sin(x * 0.045 + t * 0.35) + Math.sin(y * 0.07 - t * 0.25) + Math.sin((x + y) * 0.03 + t * 0.2);
-      const wave01 = (waves + 3) / 6;
-      const u = x / w;
-      const ramp = u * u * (3 - 2 * u); // calm on the left, busy on the right
+      const wave01 = (waveX[x] + waveY[y] + waveXY[x + y] + 3) / 6;
+      const ramp = rampX[x];
 
       let bloom = 0;
       if (pointer.strength > 0.01) {
