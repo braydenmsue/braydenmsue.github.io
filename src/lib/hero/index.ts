@@ -110,9 +110,13 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   let cell = fixedCell ?? cellSize(); // re-read in layout(), as the root font size can change
-  const meMap = face ? await loadImage(face.src) : null;
-  const openMap = face?.openSrc ? await loadImage(face.openSrc) : null;
-  let catMap: HTMLImageElement | null = null;
+  // Cattama's map is loaded up front (it's tiny) even before he's unlocked: Brayden is
+  // always sized as if Cattama were beside him, so his head never changes size.
+  const [meMap, openMap, catMap] = await Promise.all([
+    face ? loadImage(face.src) : null,
+    face?.openSrc ? loadImage(face.openSrc) : null,
+    face?.catSrc ? loadImage(face.catSrc) : null,
+  ]);
 
   const root = document.documentElement;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -217,8 +221,9 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     // (right of the text, allowed a little wider than the slot); Brayden's head is at most
     // FACE_FILL of the hero's height, centred on the hero text vertically as far as the
     // margins allow, so on big screens it fills the space rather than staying text-sized.
-    // On phones they fit inside the slot above the text. With Cattama, the pair is centred instead, him to Brayden's right with their
-    // bottoms level, both scaled down if they don't fit.
+    // On phones they fit inside the slot above the text. The size always allows for
+    // Cattama, him to Brayden's right with their bottoms level, so Brayden's head is the
+    // same size with or without him; alone, Brayden is centred, and with Cattama the pair is.
     const c = canvas.getBoundingClientRect();
     const s = face.slot.getBoundingClientRect();
     const wide = c.width >= 768;
@@ -232,10 +237,11 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     const maxW = wide ? s.width * 1.2 : s.width;
 
     const meAspect = me.mw / me.mh;
-    const catAspect = cat ? cat.mw / cat.mh : 0;
+    const catAspect = catMap ? catMap.width / catMap.height : 0;
     // Cattama's map height for a given Brayden head height (his head is CAT_SCALE of it).
     const catH = (fh: number) => (fh * CAT_SCALE) / CAT_HEAD_ROWS;
-    const groupW = (fh: number) => fh * meAspect + (showCat && cat ? catH(fh) * catAspect : 0);
+    // Fitted as a pair whether or not Cattama is showing (see catMap above).
+    const groupW = (fh: number) => fh * meAspect + catH(fh) * catAspect;
     const fhPx = Math.min(maxH, maxW / (groupW(1) || meAspect));
     const fh = Math.floor(fhPx / cell);
     if (fh < 10) return;
@@ -305,11 +311,8 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
   // --- The reveal --------------------------------------------------------------------
 
   /** Bring Cattama in: animated the first time after unlocking, otherwise just there. */
-  const enableCat = async (animate: boolean, at: number) => {
-    if (!face?.catSrc || cat) return;
-    const img = await loadImage(face.catSrc);
-    if (!img) return;
-    catMap = img;
+  const enableCat = (animate: boolean, at: number) => {
+    if (!catMap || cat) return;
     const catCodes = readCodes(catMap, 20);
     const catGlasses = glassesFor(catMap.width, catMap.height, CAT_GLASSES);
     cat = {
