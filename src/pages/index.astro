@@ -16,11 +16,11 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
 ---
 
 <Base overlayHeader>
-  <!-- Hero: a short intro over a dithered field with a face worked into it (src/lib/hero.ts).
+  <!-- Hero: a short intro over a dithered field with a face worked into it (src/lib/hero/).
        The face is fitted into [data-face-slot]: right of the text on wide screens, above it on phones. -->
   <section class="relative isolate bg-hero text-on-hero overflow-hidden">
     <!-- Disco: a shifting rainbow of the hero's sage, faded in once the disco ball is down
-         (hero.ts sets data-disco on the section); see .disco-bg in global.css -->
+         (src/lib/hero/index.ts sets data-disco on the section); see .disco-bg in global.css -->
     <div class="disco-bg absolute inset-0" aria-hidden="true"></div>
     <canvas data-hero-field aria-hidden="true" class="absolute inset-0 w-full h-full [image-rendering:pixelated]"></canvas>
 
@@ -136,9 +136,10 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
   const canvas = document.querySelector<HTMLCanvasElement>("[data-hero-field]");
   const slot = document.querySelector<HTMLElement>("[data-face-slot]");
   const match = document.querySelector<HTMLElement>("[data-hero-text]") ?? undefined;
-  // The disco ball's music: an 8-bar Strudel loop at 132 BPM (source in docs/disco-ball-music.md).
-  // Loops on exactly 8 bars rather than the file's end, since the export runs a few ms long.
-  const music = { src: "/audio/strudeltech.wav", loopStart: 0, loopEnd: (8 * 4 * 60) / 132 };
+  // The disco ball's music: an 8-bar Strudel loop at 132 BPM, encoded with a bar to spare
+  // on each side (see scripts/audio/encode-loop.sh), so the loop runs from bar 1 to bar 9.
+  const BAR = (4 * 60) / 132;
+  const music = { src: "/audio/strudeltech.m4a", loopStart: BAR, loopEnd: 9 * BAR };
   if (canvas)
     startHero(canvas, {
       music,

@@ -3,9 +3,9 @@
  * ball's soundtrack. Played with the Web Audio API so the loop is seamless (an <audio>
  * element leaves a gap at the loop point).
  *
- * `src` is an excerpt of the track with a little to spare at each end, and the loop runs
- * from `loopStart` to `loopEnd` within it (seconds). The spare lead-in keeps the MP3
- * encoder's padding at the very start out of the loop.
+ * The loop runs from `loopStart` to `loopEnd` within `src` (seconds). They needn't be the
+ * file's ends: a compressed file (MP3, AAC) starts with a little encoder padding that has
+ * to be skipped, and an export can run a few milliseconds past the last bar.
  *
  * play() fades in (loading the file the first time, and resuming from where it was
  * paused); pause() fades out and then stops, remembering the position. Browsers only allow

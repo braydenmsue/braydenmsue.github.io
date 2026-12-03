@@ -15,7 +15,7 @@ The map is a greyscale image of region codes (value = code * 30):
   0 outside   1 skin   2 mid shadow   3 dark   4 face edge
   5 hair      6 hair edge   7 feature line (brows, eyes, nose, mouth from landmarks)
   8 soft shadow (below the nose)
-Each theme decides how dense each region is (STYLES below; the site uses its own tables in src/lib/hero.ts).
+Each theme decides how dense each region is (STYLES below; the site uses its own tables in src/lib/hero/portrait.ts).
 """
 import json
 import sys
