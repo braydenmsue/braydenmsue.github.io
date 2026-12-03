@@ -28,10 +28,11 @@
  *
  * Sunglasses: clicking (or tapping) a face makes it nod; on the third nod a pair of
  * white-framed wraparound sport sunglasses drops on, and stays on (further clicks just
- * nod). With Cattama there, the two faces are one button: either nods both. On every
+ * nod) until a second after the disco below, when they come off and it all starts again. With Cattama there, the two faces are one button: either nods both. On every
  * seventh nod a disco ball drops in on a string behind the heads, spinning, with beams of
- * light sweeping out from it across the field, for six seconds before it's pulled back up
- * (see discoAt). Each head has its own pair,
+ * light sweeping out from it across the field, for six seconds before it's pulled back up.
+ * Clicks while it's out keep the party going (see disco). Its music (options.music)
+ * fades in and out with it, pausing in between and picking up where it left off. Each head has its own pair,
  * drawn into its map (see makeGlasses), so they sway with the head.
  *
  * Motion: the field resolves in on load and the face emerges just after, then sways
@@ -42,6 +43,7 @@
  */
 import { ditherInto, parseColor } from "./dither";
 import { CATTAMA, ME, type Word } from "./labels";
+import { createLoop } from "./music";
 
 export const UNLOCKED = "cattama-unlocked";
 const REVEALED = "cattama-revealed";
@@ -75,7 +77,8 @@ const DISCO_DROP_MS = 1100;
 const DISCO_HOLD_MS = 6000; // how long it stays down
 const DISCO_RISE_MS = 900; // pulled back up
 const DISCO_BEAMS_MS = 600; // beams fade in once it's down, and out as it leaves
-const DISCO_MS = DISCO_DROP_MS + DISCO_HOLD_MS + DISCO_RISE_MS;
+const DISCO_EXTEND_MS = 1500; // each click while it's out adds this…
+const DISCO_MAX_LEFT_MS = 6000; // …up to this much time left
 // A nod squashes the head towards a pivot in the neck, NOD_PIVOT head-heights below the
 // chin, by NOD_DEPTH: the whole face dips, the top of the head most.
 const NOD_DEPTH = 0.08;
@@ -95,6 +98,8 @@ interface Options {
   cell?: number;
   /** CSS custom property holding the dot colour. */
   colorVar?: string;
+  /** The disco ball's soundtrack: an audio file and the loop within it (seconds). */
+  music?: { src: string; loopStart: number; loopEnd: number };
   /** Portrait map URLs and the element whose box the heads are fitted into. */
   face?: {
     src: string;
@@ -300,7 +305,7 @@ function rasterStroke(pts: [number, number][], progress: number, mask: Uint8Arra
   }
 }
 
-export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar = "--hero-dot", face }: Options = {}) {
+export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar = "--hero-dot", face, music }: Options = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const meMap = face ? await loadImage(face.src) : null;
@@ -361,7 +366,13 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   let headValue = new Float32Array(0);
   let headMask = new Float32Array(0);
   let headOwner = new Uint8Array(0); // 1 = Brayden, 2 = Cattama, per cell, for clicks
-  let discoAt: number | null = null; // when the disco ball started dropping
+  // The disco ball, while it's out: when its current drop started, from how far down (0 =
+  // out of sight, 1 = hanging) and how long that drop takes; when it gets pulled back up;
+  // and whether it has landed yet this time out (the colours stay on once it has).
+  let disco: { dropAt: number; dropFrom: number; dropMs: number; holdEnd: number; landed: boolean } | null = null;
+  let discoDown = 0; // how far down it was last frame
+  let beamLevel = 0; // beams' strength, eased in and out
+  let lastDraw = 0;
   let letterCellsNow = 0; // label letter height, so the ball can hang above the labels
   let haloMe = new Float32Array(0);
   let haloCat = new Float32Array(0);
@@ -641,17 +652,34 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     return 1 + (c1 + 1) * q * q * q + c1 * q * q;
   };
 
-  /** Where a head's glasses are this frame: 0 = on, -lift = off, dropping on with a small
-   * bounce. */
   /** The nod's tilt over its course (0–1 in, 0–1 out): down quickly, back up slower. */
   const nodCurve = (q: number) => Math.sin(Math.PI * Math.pow(q, 0.7));
 
+  /** Where a head's glasses are this frame: 0 = on, -lift = off, dropping on with a small
+   * bounce, lifting off smoothly. */
   const glassesShift = (head: Head, now: number) => {
     const g = head.glasses;
     if (!g) return undefined;
-    if (!g.on) return -g.lift;
     const p = reducedMotion ? 1 : Math.min(1, Math.max(0, (now - g.at) / GLASSES_MS));
+    if (!g.on) return -g.lift * p * p * (3 - 2 * p);
     return -g.lift * (1 - easeOutBack(p));
+  };
+
+  /** The end of the loop (nod → sunglasses → disco): a second after the disco ball has
+   * gone, the sunglasses come off and the nod count starts again. */
+  const endParty = () => {
+    const now = performance.now();
+    for (const head of [me, cat]) {
+      const g = head?.glasses;
+      if (!g) continue;
+      if (g.on) {
+        g.on = false;
+        g.at = now;
+      }
+      g.nods = 0;
+    }
+    storage.set(NODS, "0");
+    play();
   };
 
   const draw = (now: number) => {
@@ -706,32 +734,49 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     // The disco ball: hangs on a string from the top of the hero, centred over the heads,
     // just above their labels (or their heads), drawn behind them. It drops in with a
     // bounce, spins (its mirror tiles slide round), and once down sends beams sweeping
-    // round the field and the odd sparkle; after DISCO_HOLD_MS it's pulled back up. Values
-    // here are brightness, flipped in dark mode.
+    // round the field and the odd sparkle; at holdEnd it's pulled back up. Values here are
+    // brightness, flipped in dark mode.
     const lum = (v: number) => (dark ? 1 - v : v);
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const dt = Math.min(100, now - lastDraw);
+    lastDraw = now;
     let ball: { x: number; y: number; r: number; spin: number; beams: number } | null = null;
-    if (discoAt !== null && now - discoAt >= DISCO_MS) discoAt = null;
-    if (discoAt !== null && me && me.fh) {
-      const since = now - discoAt;
+    if (disco && now >= disco.holdEnd + (reducedMotion ? 0 : DISCO_RISE_MS)) {
+      disco = null;
+      setTimeout(endParty, 1000);
+    }
+    // Colours: on from its first landing until it starts back up.
+    const dropEnd = disco ? disco.dropAt + (reducedMotion ? 0 : disco.dropMs) : 0;
+    if (disco && now >= dropEnd) disco.landed = true;
+    const colours = !!disco && disco.landed && now < disco.holdEnd;
+    if (colours !== host.hasAttribute("data-disco")) host.toggleAttribute("data-disco", colours);
+    if (!disco) {
+      discoDown = 0;
+      beamLevel = 0;
+    }
+    if (disco && me && me.fh) {
       const r = Math.max(8, Math.round(me.fh * 0.2));
       const right = showCat && cat ? cat.x0 + cat.fw : me.x0 + me.fw;
       const headTopY = me.y0 + me.top * me.fh;
       const restY = Math.max(r + 2, headTopY - (labelsOn ? letterCellsNow * 1.7 : 0) - r * 0.65);
-      const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-      const p = reducedMotion ? 1 : clamp01(since / DISCO_DROP_MS);
-      // Ease out with a bounce at the end of the string…
-      let down = p < 0.7 ? Math.pow(p / 0.7, 2) : 1 + Math.sin(((p - 0.7) / 0.3) * Math.PI) * 0.08 * (1 - (p - 0.7) / 0.3);
+      const p = reducedMotion ? 1 : clamp01((now - disco.dropAt) / disco.dropMs);
+      // Down with a bounce at the end of the string (from wherever it was caught)…
+      const bounce = p < 0.7 ? Math.pow(p / 0.7, 2) : 1 + Math.sin(((p - 0.7) / 0.3) * Math.PI) * 0.08 * (1 - (p - 0.7) / 0.3);
+      let down = disco.dropFrom + (1 - disco.dropFrom) * bounce;
       // …and back up, speeding up as it goes.
-      const up = reducedMotion ? 0 : clamp01((since - DISCO_DROP_MS - DISCO_HOLD_MS) / DISCO_RISE_MS);
-      if (up > 0) down = 1 - up * up;
-      const beamsIn = clamp01((since - DISCO_DROP_MS) / DISCO_BEAMS_MS);
-      const beamsOut = clamp01((DISCO_DROP_MS + DISCO_HOLD_MS - since) / DISCO_BEAMS_MS + 1);
+      const up = reducedMotion ? 0 : clamp01((now - disco.holdEnd) / DISCO_RISE_MS);
+      if (now > disco.holdEnd) down = 1 - up * up;
+      discoDown = down;
+      // Beams: on while it's hanging, easing in and out.
+      const hanging = now >= dropEnd && now < disco.holdEnd;
+      beamLevel = reducedMotion ? +hanging : clamp01(beamLevel + ((hanging ? 1 : -1) * dt) / DISCO_BEAMS_MS);
+      const beams = beamLevel;
       ball = {
         x: (me.x0 + right) / 2 + r, // a little right of centre
         y: -r - 2 + (restY + r + 2) * down,
         r,
         spin: reducedMotion ? 0 : ts * 1.08,
-        beams: reducedMotion ? 1 : Math.min(beamsIn, beamsOut),
+        beams,
       };
     }
     const BEAMS = 7;
@@ -888,12 +933,30 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     return null;
   };
   // Once the ball's down, the hero's colours start shifting (CSS: .disco-bg in global.css).
-  // The colours fade in once it's down and back out as it leaves; reduced motion gets no
-  // animation frames, so it's redrawn when it should be gone.
-  const discoColours = (delay: number) => {
-    setTimeout(() => host.setAttribute("data-disco", ""), delay);
-    setTimeout(() => host.removeAttribute("data-disco"), DISCO_DROP_MS + DISCO_HOLD_MS);
-    setTimeout(play, DISCO_MS + 50);
+  // Disco ball in, or, if it's already out, more time: each click adds DISCO_EXTEND_MS, up
+  // to DISCO_MAX_LEFT_MS left; a click while it's being pulled up catches it and drops it
+  // back down. The colours follow it (data-disco, set in draw). Reduced motion gets no
+  // animation frames, so it's redrawn when things should change.
+  const soundtrack = music ? createLoop(music.src, music.loopStart, music.loopEnd) : null;
+  let soundtrackOut = 0;
+  const discoClick = (now: number) => {
+    if (!disco) disco = { dropAt: now, dropFrom: 0, dropMs: DISCO_DROP_MS, holdEnd: now + DISCO_DROP_MS + DISCO_HOLD_MS, landed: false };
+    else if (now <= disco.holdEnd) disco.holdEnd = Math.max(disco.holdEnd, Math.min(disco.holdEnd + DISCO_EXTEND_MS, now + DISCO_MAX_LEFT_MS));
+    else {
+      const dropMs = Math.max(250, DISCO_DROP_MS * (1 - discoDown));
+      disco = { dropAt: now, dropFrom: discoDown, dropMs, holdEnd: now + dropMs + DISCO_EXTEND_MS, landed: disco.landed };
+    }
+    // The music fades in with it (clicks are the gesture browsers need before playing
+    // sound) and out as it's pulled back up.
+    if (soundtrack) {
+      void soundtrack.play();
+      clearTimeout(soundtrackOut);
+      soundtrackOut = window.setTimeout(() => soundtrack.pause(), disco.holdEnd - now);
+    }
+    if (reducedMotion) {
+      setTimeout(play, disco.holdEnd - now + 20);
+      setTimeout(play, disco.holdEnd - now + DISCO_RISE_MS + 20);
+    }
   };
 
   host.addEventListener("click", (e) => {
@@ -903,7 +966,10 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
     // With Cattama there, the two faces act as one button: a click on either nods both,
     // and they count their nods together (so they get their sunglasses together).
     const heads = showCat && cat ? [me!, cat] : [clicked];
-    const nods = Math.max(...heads.map((h) => h.glasses?.nods ?? 0)) + 1;
+    // While the disco ball's out, clicks keep it going and don't count towards the next one.
+    const partying = !!disco;
+    if (partying) discoClick(now);
+    const nods = Math.max(...heads.map((h) => h.glasses?.nods ?? 0)) + (partying ? 0 : 1);
     for (const head of heads) {
       const g = head.glasses;
       if (!g) continue;
@@ -912,23 +978,21 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
       const tilt = head.nod ?? 0;
       g.nodAt = now - Math.pow(Math.asin(Math.min(1, tilt)) / Math.PI, 1 / 0.7) * NOD_MS; // inverse of nodCurve's rise
       g.nods = nods;
-      // Third nod: the glasses drop on as the head reaches the bottom of it, for good.
-      if (nods % DISCO_NODS === 0 && discoAt === null) {
-        discoAt = now;
-        discoColours(reducedMotion ? 0 : DISCO_DROP_MS);
-      }
+      // Third nod: the glasses drop on as the head reaches the bottom of it, and stay on
+      // until the disco's over.
       if (nods >= 3 && !g.on) {
         g.on = true;
         g.at = now + NOD_MS * 0.3;
       }
     }
+    if (!partying && nods % DISCO_NODS === 0) discoClick(now);
     storage.set(NODS, String(nods));
     play();
   });
 
   // Coming back to the page: pick up where the visit left off (sunglasses already on),
-  // without replaying the drop.
-  const savedNods = Number(storage.get(NODS)) || 0;
+  // without replaying the drop. Left mid-disco? Then that round's over: start again.
+  const savedNods = (Number(storage.get(NODS)) || 0) % DISCO_NODS;
   if (me?.glasses && savedNods) {
     me.glasses.nods = savedNods;
     me.glasses.on = savedNods >= 3;
