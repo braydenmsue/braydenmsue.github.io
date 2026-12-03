@@ -255,29 +255,49 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     const top = wide ? Math.min(Math.max(centreY - faceH / 2, MARGIN), c.height - MARGIN - faceH) : s.top - c.top + (s.height - faceH) / 2;
     me.y0 = Math.round(top / cell);
 
-    const meMask = new Float32Array(w * h);
-    stampHead(me, meMask, null, 0);
-    haloMe = boxBlur(meMask, w, h, Math.max(2, Math.round(fh / 14)));
-
     if (cat) {
       cat.fh = Math.round(catH(fh));
       cat.fw = Math.round(cat.fh * catAspect);
       cat.y0 = me.y0 + me.fh - cat.fh + Math.round(cat.fh * (1 - CAT_HEAD_ROWS)); // chins level
+    }
+    // Horizontal positions, from Brayden's x0: Cattama's resting place to his right, and where
+    // he starts the reveal (behind Brayden).
+    const placeCat = () => {
+      if (!cat) return;
       catHome = me.x0 + me.fw;
       catHidden = me.x0 + Math.round((me.fw - cat.fw) / 2);
       cat.x0 = catHome;
-      const catMask = new Float32Array(w * h);
-      stampHead(cat, catMask, null, 0);
-      haloCat = boxBlur(catMask, w, h, Math.max(2, Math.round(cat.fh / 10)));
-    }
+    };
+    placeCat();
 
-    // Labels: letters about an eighth of Brayden's head height, 12–16 dots tall (any smaller
-    // and the handwriting stops reading as letters), over a halo of quieter waves.
+    // Labels: letters about an eighth of Brayden's head height, 12–16 dots tall, over a halo
+    // of quieter waves. CATTAMA is wider than his head, and runs from Brayden's right edge
+    // (never back over his head) bending down round Cattama's. On narrow screens that can
+    // still run off the right edge, so there the pair shifts left (as far as the left edge
+    // allows) and, if that's not enough, the letters shrink, down to LABEL_MIN dots (below
+    // that the handwriting stops reading as letters).
     if (cat) {
-      const letterCells = Math.min(16, Math.max(12, Math.round(fh * 0.12)));
+      const LABEL_MIN = 10;
+      const placeLabels = (letterCells: number) => [
+        placeWord(ME, me, me.x0, letterCells, w),
+        placeWord(CATTAMA, cat!, catHome, letterCells, w, me.x0 + me.fw + 1, true),
+      ];
+      const overflow = (words: PlacedWord[]) => Math.max(...words[1].strokes.flat().map(([x]) => x)) - (w - 2);
+      let letterCells = Math.min(16, Math.max(12, Math.round(fh * 0.12)));
+      for (;;) {
+        placed = placeLabels(letterCells);
+        const over = overflow(placed);
+        if (over <= 0) break;
+        const shift = Math.min(Math.ceil(over), me.x0 - 2);
+        if (shift > 0) {
+          me.x0 -= shift;
+          placeCat();
+          continue;
+        }
+        if (letterCells <= LABEL_MIN) break;
+        letterCells--;
+      }
       letterCellsNow = letterCells;
-      // CATTAMA is wider than his head; keep it from reaching back over Brayden's.
-      placed = [placeWord(ME, me, me.x0, letterCells, w), placeWord(CATTAMA, cat, catHome, letterCells, w, me.x0 + me.fw + 1, true)];
       haloWords = placed.map((word) => {
         const full = new Uint8Array(w * h);
         for (const st of word.strokes) rasterStroke(st, 1, full, w, h);
@@ -285,6 +305,15 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
         for (let i = 0; i < halo.length; i++) halo[i] = Math.min(1, halo[i] * 4);
         return halo;
       });
+    }
+
+    const meMask = new Float32Array(w * h);
+    stampHead(me, meMask, null, 0);
+    haloMe = boxBlur(meMask, w, h, Math.max(2, Math.round(fh / 14)));
+    if (cat) {
+      const catMask = new Float32Array(w * h);
+      stampHead(cat, catMask, null, 0);
+      haloCat = boxBlur(catMask, w, h, Math.max(2, Math.round(cat.fh / 10)));
     }
   };
 

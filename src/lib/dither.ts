@@ -46,10 +46,13 @@ export function ditherInto(
 }
 
 /** Size of a dither cell in CSS pixels: a quarter of the root font size, so 4px by default,
- * and in step with the reader's font setting if they've changed it. */
+ * and in step with the reader's font setting if they've changed it. On phones (under 480px
+ * wide) it's three-quarters of that, 3px, so the hero has room for its labels (the
+ * "CATTAMA" label doesn't fit beside the heads at 4px). */
 export function cellSize() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return Math.max(1, Math.round(rem / 4));
+  const narrow = innerWidth < 480;
+  return Math.max(1, Math.round((narrow ? rem * 0.75 : rem) / 4));
 }
 
 /** Resolves any CSS colour (hex, rgb(), named, …) to [r, g, b]. */
