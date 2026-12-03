@@ -233,7 +233,6 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     const roomH = c.height - 2 * MARGIN;
     const maxH = wide ? Math.min(c.height * FACE_FILL, roomH) : s.height;
     const centreY = m ? m.top - c.top + m.height / 2 : c.height / 2;
-    const top = wide ? Math.min(Math.max(centreY - maxH / 2, MARGIN), c.height - MARGIN - maxH) : s.top - c.top;
     const maxW = wide ? s.width * 1.2 : s.width;
 
     const meAspect = me.mw / me.mh;
@@ -249,7 +248,12 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
     me.fw = Math.round(fh * meAspect);
     const total = showCat && cat ? me.fw + Math.round(catH(fh) * catAspect) : me.fw;
     me.x0 = Math.round((s.left - c.left + s.width / 2) / cell - total / 2);
-    me.y0 = Math.round((top + (maxH - fh * cell) / 2) / cell);
+    // Vertically: on wide screens, centred on the hero text by the head's actual height (it's
+    // often narrower than maxH allows), kept MARGIN clear of the hero's edges; on phones,
+    // centred in the slot.
+    const faceH = fh * cell;
+    const top = wide ? Math.min(Math.max(centreY - faceH / 2, MARGIN), c.height - MARGIN - faceH) : s.top - c.top + (s.height - faceH) / 2;
+    me.y0 = Math.round(top / cell);
 
     const meMask = new Float32Array(w * h);
     stampHead(me, meMask, null, 0);
