@@ -34,7 +34,7 @@
   --line-strong: #8f816b; /* input borders, control outlines: 3.3:1 on page */
   --hero: #80b08b; /* homepage hero (sage) */
   --on-hero: #1a1815; /* text on --hero: 7.2:1 (5.6:1 at the 85% opacity used for smaller hero text) */
-  --hero-dot: #a4cbad; /* dithered hero (src/lib/hero.ts); lighter so text over it gains contrast (8.4:1) */
+  --hero-dot: #a4cbad; /* dithered hero (src/lib/hero/); lighter so text over it gains contrast (8.4:1) */
   --fill: #7a5c40; /* primary buttons (tan-brown): 5.3:1 on page */
   --fill-hover: #654b33;
   --on-fill: #f4efe4; /* text on --fill: 5.3:1 */
@@ -127,7 +127,7 @@ html {
 
 /* ---------------------------------------------------------------------------
    Homepage intro. The hero's text rises in, one line after another, while the
-   dithered field and face resolve behind it (src/lib/hero.ts). Nothing blocks the
+   dithered field and face resolve behind it (src/lib/hero/). Nothing blocks the
    page: it is all under a second and the content is readable throughout.
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -145,7 +145,7 @@ html {
 }
 
 /* ---------------------------------------------------------------------------
-   Hero disco (src/lib/hero.ts sets data-disco on the hero once the disco ball is down).
+   Hero disco (src/lib/hero/index.ts sets data-disco on the hero once the disco ball is down).
    The background fades into a slowly drifting gradient of cool colours, from the sage
    through teal and blue to violet,
    a little darker than the sage and a bit more colourful.

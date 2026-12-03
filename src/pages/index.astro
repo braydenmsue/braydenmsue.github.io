@@ -16,11 +16,11 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
 ---
 
 <Base overlayHeader>
-  <!-- Hero: a short intro over a dithered field with a face worked into it (src/lib/hero.ts).
+  <!-- Hero: a short intro over a dithered field with a face worked into it (src/lib/hero/).
        The face is fitted into [data-face-slot]: right of the text on wide screens, above it on phones. -->
   <section class="relative isolate bg-hero text-on-hero overflow-hidden">
     <!-- Disco: a shifting rainbow of the hero's sage, faded in once the disco ball is down
-         (hero.ts sets data-disco on the section); see .disco-bg in global.css -->
+         (src/lib/hero/index.ts sets data-disco on the section); see .disco-bg in global.css -->
     <div class="disco-bg absolute inset-0" aria-hidden="true"></div>
     <canvas data-hero-field aria-hidden="true" class="absolute inset-0 w-full h-full [image-rendering:pixelated]"></canvas>
 
