@@ -35,7 +35,7 @@
  * draws one still frame (with Cattama and the labels if unlocked). Rendering pauses off
  * screen and in hidden tabs.
  */
-import { ditherInto, parseColor } from "../dither";
+import { cellSize, ditherInto, parseColor } from "../dither";
 import { discoShaders, type Ball } from "./disco";
 import { clamp01, easeOutBack } from "./ease";
 import { CAT_GLASSES, glassesFor, glassesShift, ME_GLASSES } from "./glasses";
@@ -69,7 +69,7 @@ const SLIDE_MS = 900;
 const REVEAL_DELAY_MS = 1800; // after load, once Brayden's face has formed
 
 interface Options {
-  /** CSS pixels per dither cell. */
+  /** CSS pixels per dither cell. Defaults to cellSize(), which grows on big screens. */
   cell?: number;
   /** CSS custom property holding the dot colour. */
   colorVar?: string;
@@ -107,9 +107,10 @@ const storage = {
   },
 };
 
-export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar = "--hero-dot", face, music }: Options = {}) {
+export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, colorVar = "--hero-dot", face, music }: Options = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  let cell = fixedCell ?? cellSize(); // re-read in layout(), as the root font size can change
   const meMap = face ? await loadImage(face.src) : null;
   const openMap = face?.openSrc ? await loadImage(face.openSrc) : null;
   let catMap: HTMLImageElement | null = null;
@@ -192,6 +193,7 @@ export async function startHero(canvas: HTMLCanvasElement, { cell = 4, colorVar 
   };
 
   const layout = () => {
+    cell = fixedCell ?? cellSize();
     const w = Math.max(1, Math.ceil(canvas.clientWidth / cell));
     const h = Math.max(1, Math.ceil(canvas.clientHeight / cell));
     canvas.width = w;

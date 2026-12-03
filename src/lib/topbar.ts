@@ -9,9 +9,8 @@
  * The rest of the hero's text ([data-hero-fade]) dissolves into the dither pattern as it
  * reaches the bar, rather than piling up under it.
  */
-import { BAYER_8 } from "./dither";
+import { BAYER_8, cellSize } from "./dither";
 
-const CELL = 4; // hero dither cell size (the `cell` option in src/lib/hero/index.ts)
 const ROWS = 12; // dissolve depth, in cells
 
 export function initTopbar() {
@@ -49,8 +48,9 @@ function initDock() {
     dock.style.top = `${y - dockText.offsetTop}px`;
   };
 
-  // The dissolve: a strip of mask in the hero's 4px Bayer grid, opaque at the bottom and
-  // clear at the top, laid along the bar's bottom edge; everything below it shows.
+  // The dissolve: a strip of mask in the hero's Bayer grid, opaque at the bottom and clear
+  // at the top, laid along the bar's bottom edge; everything below it shows. Its cells match
+  // the hero's (cellSize(), re-read on resize).
   const strip = document.createElement("canvas");
   strip.width = 8;
   strip.height = ROWS;
@@ -59,8 +59,9 @@ function initDock() {
     for (let x = 0; x < 8; x++)
       if ((y + 0.5) / ROWS > BAYER_8[(y % 8) * 8 + x]) sctx.fillRect(x, y, 1, 1);
   const stripUrl = `url(${strip.toDataURL()})`;
-  const STRIP_W = 8 * CELL;
-  const STRIP_H = ROWS * CELL;
+  let cell = cellSize();
+  let stripW = 8 * cell;
+  let stripH = ROWS * cell;
 
   const sections = [...document.querySelectorAll<HTMLElement>("main section[data-label]")];
   let queued = false;
@@ -86,15 +87,15 @@ function initDock() {
     for (const el of fading) {
       const r = el.getBoundingClientRect();
       // Start of the strip, snapped to the canvas's cells so the dots line up with the field.
-      const top = Math.round((barBottom - grid.top) / CELL) * CELL + grid.top - r.top;
-      const left = ((((grid.left - r.left) % STRIP_W) + STRIP_W) % STRIP_W) - STRIP_W;
-      const on = top > -STRIP_H;
+      const top = Math.round((barBottom - grid.top) / cell) * cell + grid.top - r.top;
+      const left = ((((grid.left - r.left) % stripW) + stripW) % stripW) - stripW;
+      const on = top > -stripH;
       const s = el.style;
       s.maskImage = on ? `${stripUrl}, linear-gradient(#000, #000)` : "";
       if (!on) continue;
-      s.maskSize = `${STRIP_W}px ${STRIP_H}px, 100% 100%`;
+      s.maskSize = `${stripW}px ${stripH}px, 100% 100%`;
       s.maskRepeat = "repeat-x, no-repeat";
-      s.maskPosition = `${left}px ${top}px, 0 ${top + STRIP_H}px`;
+      s.maskPosition = `${left}px ${top}px, 0 ${top + stripH}px`;
     }
   };
   const queue = () => {
@@ -102,6 +103,9 @@ function initDock() {
     queued = true;
   };
   const relayout = () => {
+    cell = cellSize();
+    stripW = 8 * cell;
+    stripH = ROWS * cell;
     place();
     queue();
   };
