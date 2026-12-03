@@ -20,7 +20,7 @@ const item =
 const iconBox = "grid place-items-center w-10 h-10 shrink-0";
 // Bottom bar: a tooltip above the icon.
 const tip =
-  "xl:hidden pointer-events-none absolute whitespace-nowrap rounded-md bg-ink text-page font-mono text-[11px] lowercase px-2 py-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 " +
+  "xl:hidden pointer-events-none absolute whitespace-nowrap rounded-md bg-ink text-page font-mono text-[0.6875rem] lowercase px-2 py-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 " +
   "bottom-full left-1/2 mb-2 -translate-x-1/2";
 // Side bar: the label beside the icon, revealed as the bar opens.
 const labelCls =
@@ -30,13 +30,13 @@ const labelCls =
 
 <nav
   aria-label="Main"
-  class="group/nav fixed z-30 flex items-center gap-1 p-1.5 rounded-full bottom-4 left-1/2 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:translate-x-0 xl:-translate-y-1/2 xl:flex-col xl:items-stretch xl:rounded-[26px] bg-surface/85 backdrop-blur-md ring-1 ring-line shadow-lg shadow-black/10"
+  class="group/nav fixed z-30 flex items-center gap-1 p-1.5 rounded-full bottom-4 left-1/2 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:translate-x-0 xl:-translate-y-1/2 xl:flex-col xl:items-stretch xl:rounded-[1.625rem] bg-surface/85 backdrop-blur-md ring-1 ring-line shadow-lg shadow-black/10"
 >
   {
     links.map(({ href, label, match, icon }) => (
       <a href={href} aria-label={label} aria-current={match(path) ? "page" : undefined} data-nav={label.toLowerCase()} class={item}>
         <span class={iconBox}>
-          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-[1.125rem] h-[1.125rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d={icon} />
           </svg>
         </span>
@@ -51,10 +51,10 @@ const labelCls =
   <button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false" class={item}>
     <span class={iconBox}>
       <!-- moon (shown in light mode) -->
-      <svg class="w-[18px] h-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+      <svg class="w-[1.125rem] h-[1.125rem] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
       <!-- sun (shown in dark mode) -->
-      <svg class="w-[18px] h-[18px] hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+      <svg class="w-[1.125rem] h-[1.125rem] hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle>
         <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
     </span>
