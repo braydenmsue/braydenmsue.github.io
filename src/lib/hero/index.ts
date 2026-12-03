@@ -83,8 +83,7 @@ interface Options {
     openSrc?: string;
     catSrc?: string;
     slot: HTMLElement;
-    /** On wide screens Brayden's head is at most FACE_SCALE × this element's height (the
-     * hero text) and is centred on it vertically. */
+    /** On wide screens the heads are centred vertically on this element (the hero text). */
     match?: HTMLElement;
   };
 }
@@ -216,18 +215,18 @@ export async function startHero(canvas: HTMLCanvasElement, { cell: fixedCell, co
 
     // Place the heads, in cell coordinates. On wide screens they sit in the slot's column
     // (right of the text, allowed a little wider than the slot); Brayden's head is at most
-    // FACE_SCALE times the hero text's height and centred on it vertically, so it stays in
-    // proportion to the text on big screens. On phones they fit inside the slot above the
-    // text. With Cattama, the pair is centred instead, him to Brayden's right with their
+    // FACE_FILL of the hero's height, centred on the hero text vertically as far as the
+    // margins allow, so on big screens it fills the space rather than staying text-sized.
+    // On phones they fit inside the slot above the text. With Cattama, the pair is centred instead, him to Brayden's right with their
     // bottoms level, both scaled down if they don't fit.
     const c = canvas.getBoundingClientRect();
     const s = face.slot.getBoundingClientRect();
     const wide = c.width >= 768;
     const MARGIN = 48; // minimum gap above and below the head on wide screens
-    const FACE_SCALE = 1.33; // max head height relative to the hero text
+    const FACE_FILL = 0.68; // max head height relative to the hero
     const m = face.match?.getBoundingClientRect();
     const roomH = c.height - 2 * MARGIN;
-    const maxH = wide ? (m ? Math.min(m.height * FACE_SCALE, roomH) : roomH) : s.height;
+    const maxH = wide ? Math.min(c.height * FACE_FILL, roomH) : s.height;
     const centreY = m ? m.top - c.top + m.height / 2 : c.height / 2;
     const top = wide ? Math.min(Math.max(centreY - maxH / 2, MARGIN), c.height - MARGIN - maxH) : s.top - c.top;
     const maxW = wide ? s.width * 1.2 : s.width;

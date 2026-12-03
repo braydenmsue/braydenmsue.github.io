@@ -92,12 +92,22 @@
 
 html {
   scroll-behavior: smooth;
-  /* Big screens: everything sized in rem (text, spacing, the content column, and so the
-     hero's face) grows in proportion to the window, so the page looks like the 1440×900
-     layout zoomed in: 16px at 1440 wide, up to 32px (2880 wide and up). The height limit
-     (2vh) keeps it from outgrowing the screen on ultrawides. Smaller screens keep the
-     browser's default. The hero's dots grow with it (cellSize() in src/lib/dither.ts). */
-  font-size: clamp(1rem, min(1.1111vw, 2vh), 2rem);
+}
+
+/* Sizing on big screens. Body text stays at the browser's size (so the reader's font
+   setting and zoom work); the extra room goes to space, the headline and the face:
+   - The content column (`max-w-(--site-max)`) is 72rem, widening with the window from
+     1440px wide up to 90rem, reached at 1728px. Past that, extra width is margin.
+   - The hero headline grows from 60px at 1440 wide to 88px at ~2300 (`.hero-headline`).
+   - The hero's face is sized from the hero's height (src/lib/hero/index.ts, FACE_FILL). */
+:root {
+  --site-max: clamp(72rem, 100vw - 18rem, 90rem);
+}
+
+@media (width >= 80rem) {
+  .hero-headline {
+    font-size: clamp(3.75rem, 0.75rem + 3.25vw, 5.5rem);
+  }
 }
 
 /* Base.astro adds this for one frame while switching theme, so every colour

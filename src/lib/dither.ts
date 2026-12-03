@@ -45,8 +45,8 @@ export function ditherInto(
   }
 }
 
-/** Size of a dither cell in CSS pixels: a quarter of the root font size, so the dots grow
- * on big screens along with everything else (see `html` in global.css). 4px by default. */
+/** Size of a dither cell in CSS pixels: a quarter of the root font size, so 4px by default,
+ * and in step with the reader's font setting if they've changed it. */
 export function cellSize() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   return Math.max(1, Math.round(rem / 4));

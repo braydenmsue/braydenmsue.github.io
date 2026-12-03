@@ -24,17 +24,17 @@ const timeline = "grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr] py-5 border-b bor
     <div class="disco-bg absolute inset-0" aria-hidden="true"></div>
     <canvas data-hero-field aria-hidden="true" class="absolute inset-0 w-full h-full [image-rendering:pixelated]"></canvas>
 
-    <div data-hero-fade class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-40 xl:pb-24 min-h-svh grid gap-8 md:grid-cols-12 md:items-end">
+    <div data-hero-fade class="relative max-w-(--site-max) mx-auto px-4 sm:px-6 pt-20 pb-40 xl:pb-24 min-h-svh grid gap-8 md:grid-cols-12 md:items-end">
       <div data-face-slot aria-hidden="true" class="h-[32svh] md:h-auto md:self-stretch md:col-span-5 md:col-start-8 md:row-start-1 md:py-2"></div>
 
       <div data-hero-text class="intro md:col-span-7 md:row-start-1">
         <!-- Placeholder for the eyebrow line: the visible copy is [data-dock] in Base.astro,
              which sits exactly here and sticks in the top bar once it scrolls up to it. -->
         <p data-eyebrow aria-hidden="true" class="invisible font-mono text-xs lowercase">» {NAME.toLowerCase()} — {TITLE.toLowerCase()}</p>
-        <h1 style="--i: 1" class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.05] text-balance">
+        <h1 style="--i: 1" class="hero-headline mt-5 text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.05] text-balance">
           {headline.map(({ text, em }) => (em ? <em class="font-serif font-normal">{text}</em> : text))}
         </h1>
-        <p style="--i: 2" class="mt-6 max-w-xl text-base sm:text-lg leading-relaxed opacity-85">{BIO}</p>
+        <p style="--i: 2" class="mt-6 max-w-xl 2xl:max-w-2xl text-base sm:text-lg 2xl:text-xl leading-relaxed opacity-85">{BIO}</p>
         <p style="--i: 3" class="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm lowercase">
           <a href="#projects" class={link}>projects ↓</a>
           {SOCIAL_LINKS.email && <a href={`mailto:${SOCIAL_LINKS.email}`} class={link}>get in touch ↗</a>}
