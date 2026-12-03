@@ -1,7 +1,7 @@
 ---
 interface Props {
   href: string;
-  variant?: "primary" | "secondary" | "ghost" | "inverse" | "outline-inverse";
+  variant?: "primary" | "secondary";
   external?: boolean;
 }
 
@@ -11,10 +11,6 @@ const styles = {
   primary: "bg-fill text-on-fill hover:bg-fill-hover",
   // Outlined so it never competes with the solid primary button
   secondary: "text-ink ring-1 ring-line-strong hover:bg-surface",
-  ghost: "text-body ring-1 ring-line-strong hover:bg-surface",
-  // For use on the homepage hero
-  inverse: "bg-on-hero text-hero hover:opacity-90",
-  "outline-inverse": "text-on-hero ring-1 ring-current/70 hover:bg-on-hero/10",
 };
 ---
 

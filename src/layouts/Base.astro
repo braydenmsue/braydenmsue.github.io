@@ -237,11 +237,11 @@ const footerLinks = [
             const on = top > -STRIP_H;
             const image = on ? `${stripUrl}, linear-gradient(#000, #000)` : "";
             const s = el.style;
-            s.maskImage = s.webkitMaskImage = image;
+            s.maskImage = image;
             if (!on) continue;
-            s.maskSize = s.webkitMaskSize = `${STRIP_W}px ${STRIP_H}px, 100% 100%`;
-            s.maskRepeat = s.webkitMaskRepeat = "repeat-x, no-repeat";
-            s.maskPosition = s.webkitMaskPosition = `${left}px ${top}px, 0 ${top + STRIP_H}px`;
+            s.maskSize = `${STRIP_W}px ${STRIP_H}px, 100% 100%`;
+            s.maskRepeat = "repeat-x, no-repeat";
+            s.maskPosition = `${left}px ${top}px, 0 ${top + STRIP_H}px`;
           }
         };
         const queue = () => {
@@ -256,7 +256,6 @@ const footerLinks = [
         new ResizeObserver(relayout).observe(hero);
         document.fonts?.ready.then(relayout);
         relayout();
-
       }
 
       // Homepage: highlight Projects in the nav island while the projects section is on screen.

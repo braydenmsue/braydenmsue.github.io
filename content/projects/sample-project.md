@@ -4,7 +4,7 @@ summary: "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
 order: 1
 year: 2026
 tags: ["Lorem", "Ipsum", "Dolor"]
-# image: "images/projects/sample.png"   # optional, relative to static/
+# image: "images/projects/sample.png"   # optional, relative to public/
 # repo_url: "https://github.com/..."     # optional
 # live_url: "https://..."                # optional
 challenges:

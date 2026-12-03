@@ -28,12 +28,15 @@
  *
  * Sunglasses: clicking (or tapping) a face makes it nod; on the third nod a pair of
  * white-framed wraparound sport sunglasses drops on, and stays on (further clicks just
- * nod) until a second after the disco below, when they come off and it all starts again. With Cattama there, the two faces are one button: either nods both. On every
- * seventh nod a disco ball drops in on a string behind the heads, spinning, with beams of
- * light sweeping out from it across the field, for six seconds before it's pulled back up.
- * Clicks while it's out keep the party going (see disco). Its music (options.music)
- * fades in and out with it, pausing in between and picking up where it left off. Each head has its own pair,
- * drawn into its map (see makeGlasses), so they sway with the head.
+ * nod) until a second after the disco below, when they come off and it all starts again.
+ * Each head has its own pair, drawn into its map (see makeGlasses), so they sway with the
+ * head. With Cattama there, the two faces are one button: either nods both.
+ *
+ * Disco: on every seventh nod a disco ball drops in on a string behind the heads,
+ * spinning, with beams of light sweeping out from it across the field, for six seconds
+ * before it's pulled back up. Clicks while it's out keep the party going (see discoClick).
+ * Its music (options.music, see music.ts) fades in and out with it, pausing in between
+ * and picking up where it left off.
  *
  * Motion: the field resolves in on load and the face emerges just after, then sways
  * gently (more once Cattama is there) and, while his eyes are open, blinks. The pointer
@@ -254,7 +257,7 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number) {
   return out;
 }
 
-// Both flags live in sessionStorage, so they last only for the visit: closing the tab or
+// The flags (UNLOCKED, REVEALED and the nod count) live in sessionStorage, so they last only for the visit: closing the tab or
 // window clears them, and the next visit starts with just Brayden again.
 const storage = {
   get: (k: string) => {
